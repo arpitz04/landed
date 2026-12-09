@@ -80,7 +80,7 @@ class CatalogTest(TmpData):
         vp = {"Results": [{"Model_Name": "Supra"}, {"Model_Name": "Land Cruiser"}, {"MakeName": "TOYOTA"}]}
         with mock.patch.object(catalog, "get_json", return_value=vp), mock.patch.object(catalog.time, "sleep"):
             catalog.mark_us_current(None, {"toyota": makes["toyota"]})
-        self.assertTrue(makes["toyota"]["models"]["Q2"]["us_current"])     # "Toyota Supra (A80)" -> "supra"
+        self.assertFalse(makes["toyota"]["models"]["Q2"].get("us_current"))  # old generation "Supra (A80)" never counts
         self.assertEqual(catalog.short_name("Toyota RAV4 (XA50)", "Toyota"), "rav4")
         kept = catalog.drop_umbrellas([{"model": "Toyota RAV4"}, {"model": "Toyota RAV4 (XA50)"}, {"model": "Toyota Yaris"}])
         self.assertEqual([m["model"] for m in kept], ["Toyota RAV4 (XA50)", "Toyota Yaris"])

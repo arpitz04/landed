@@ -263,7 +263,8 @@ def mark_us_current(s, makes, years=(2025, 2026)):
             continue
         for x in m["models"].values():
             sn = short_name(x["model"], m["make"])
-            if sn and sn in names:
+            # Only the plain nameplate counts ("Toyota Camry"), never an old generation ("Toyota Camry (XV40)").
+            if sn and sn in names and "(" not in x["model"]:
                 x["us_current"] = True
                 hit += 1
     return hit

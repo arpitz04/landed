@@ -58,7 +58,8 @@ box.addEventListener('keydown',e=>{const c=e.target.closest('.xm');if(c&&e.key==
 fetch('data/catalog/index.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{index=Array.isArray(j)?j:[];if(!index.length)throw 0;
   index.sort((a,b)=>(b.recent||0)-(a.recent||0)||b.models-a.models);
   $('xCount').textContent=index.length.toLocaleString()+' brands · '+index.reduce((s,b)=>s+b.models,0).toLocaleString()+' models';
-  chipsFor(index);cur=(index.find(b=>b.make==='Toyota')||index[0]).slug;render()})
+  chipsFor(index);cur=(index.find(b=>b.make==='Toyota')||index[0]).slug;if(!priced||priced.length<30)mode='brand';render()})
  .catch(()=>{$('xCount').textContent='';box.innerHTML='<div class="empty"><h3>Catalogue loads after the first data run</h3><p>The daily pipeline fills this with every brand and model, with free-licence photos.</p></div>';more.hidden=true});
-fetch('data/priced.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{priced=Array.isArray(j)?j:[];if(mode==='budget')budgetView()}).catch(()=>{priced=[];if(mode==='budget')budgetView()});
+const noPrices=()=>{const t=tabs.querySelector('[data-m="budget"]');t.hidden=true;if(mode==='budget'){mode='brand';render()}};
+fetch('data/priced.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{priced=Array.isArray(j)?j:[];if(priced.length<30)noPrices();else if(mode==='budget')budgetView()}).catch(()=>{priced=[];noPrices()});
 }
