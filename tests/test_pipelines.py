@@ -71,8 +71,18 @@ class CatalogTest(TmpData):
         self.assertEqual(lc["image"], "Toyota LC300 front.jpg")
         self.assertEqual(makes["toyota"]["models"]["Q2"]["image"], "Supra A80.jpg")
         self.assertEqual(set(makes["daihatsu"]["models"]), {"Q8", "Q9"})
-        index, per = catalog.build(makes, min_models=2)
-        self.assertEqual(sorted(i["make"] for i in index), ["Daihatsu", "Tata", "Toyota"])
+        index, per = catalog.build(makes)
+        self.assertEqual(sorted(i["make"] for i in index), ["Tata", "Toyota"])      # Daihatsu has no current models
+        self.assertEqual([m["model"] for m in per["toyota"]], ["Toyota Land Cruiser 300"])  # Supra A80 ended 2002
+
+    def test_is_current(self):
+        c = catalog.is_current
+        self.assertTrue(c({"from": 2021, "to": None}))
+        self.assertTrue(c({"from": 2019, "to": 2026}))
+        self.assertFalse(c({"from": 2016, "to": 2022}))
+        self.assertFalse(c({"from": 1993, "to": None}))
+        self.assertFalse(c({"from": None, "to": None}))
+        self.assertTrue(c({"from": None, "to": None, "price": {"year": 2024}}))
 
     def test_brand_names(self):
         for raw, want in [("Ford Motor Company", "Ford"), ("Audi AG", "Audi"), ("Hyundai Motor Company", "Hyundai"),
@@ -84,7 +94,7 @@ class CatalogTest(TmpData):
     def test_run_writes_files(self):
         with mock.patch.object(catalog, "get_json", return_value=SPARQL):
             res = catalog.run()
-        self.assertEqual((res["brands"], res["models"], res["with_photo"]), (3, 6, 4))
+        self.assertEqual((res["brands"], res["models"], res["with_photo"]), (2, 3, 2))
         idx = json.loads((self.data / "catalog" / "index.json").read_text())
         self.assertEqual(idx[0]["slug"], "toyota")
         self.assertTrue((self.data / "catalog" / "tata.json").exists())

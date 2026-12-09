@@ -149,19 +149,30 @@ def parse(bindings):
     return makes
 
 
+def is_current(x):
+    ended = x.get("to") is not None and x["to"] < 2025
+    if ended:
+        return False
+    if (x.get("from") or 0) >= 2015:
+        return True
+    return x.get("from") is None and ((x.get("price") or {}).get("year") or 0) >= 2023
+
+
 def build(makes, min_models=1):
     index, per_make, used = [], {}, set()
     # Brands that share a name (rare) get a numbered slug.
     for _, m in sorted(makes.items(), key=lambda kv: -len(kv[1]["models"])):
-        if len(m["models"]) < min_models:
+        # New cars only: drop anything discontinued before 2025 or launched before 2015, and models whose
+        # dates are unknown unless a recent list price shows they are on sale.
+        models = sorted((x for x in m["models"].values() if is_current(x)), key=lambda x: (-(x["from"] or 0), x["model"]))
+        if len(models) < min_models:
             continue
+        for x in models:
+            x["recent"] = True
         s = slug(m["make"])
         while s in used:
             s += "-2"
         used.add(s)
-        models = sorted(m["models"].values(), key=lambda x: (-(x["from"] or 0), x["model"]))
-        for x in models:
-            x["recent"] = bool((x.get("from") or 0) >= RECENT or (x.get("to") or 0) >= 2025 or ((x.get("price") or {}).get("year") or 0) >= 2020)
         per_make[s] = models
         index.append({"make": m["make"], "slug": s, "country": m["country"],
                       "models": len(models), "photos": sum(1 for x in models if x["image"]),
@@ -179,7 +190,7 @@ def run():
         apply_extra(makes, ex["results"]["bindings"])
     except Exception as e:  # prices are a bonus; never fail the catalogue for them
         extra_ok = str(e)[:120]
-    index, per_make = build(makes, min_models=2)
+    index, per_make = build(makes, min_models=1)
     out = DATA / "catalog"
     for f in out.glob("*.json"):
         f.unlink()

@@ -2,7 +2,7 @@
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const box=$('xGrid'),chips=$('xChips'),q=$('xQ'),more=$('xMore'),head=$('xHead'),tabs=$('xTabs'),fPhoto=$('xPhoto'),fNew=$('xNew');
+const box=$('xGrid'),chips=$('xChips'),q=$('xQ'),more=$('xMore'),head=$('xHead'),tabs=$('xTabs'),fPhoto=$('xPhoto');
 const LD=window.LD,S=window.LS||{dest:'IN',bud:0};
 let index=[],priced=null,list=[],shown=0,cur=null,mode='budget',byBrand={};const PAGE=48;
 const money=usd=>LD.fmt(usd,LD.D[S.dest].cur);
@@ -14,7 +14,7 @@ function card(m,i){const p=m.photo;
   +(p&&p.src?'<span class="cred">Photo: '+esc(p.author)+' · '+esc(p.license)+'</span>':'')+'</div></article>'}
 function page(){const part=list.slice(shown,shown+PAGE);box.insertAdjacentHTML('beforeend',part.map(card).join(''));shown+=part.length;more.hidden=shown>=list.length}
 function show(arr,label){list=arr;shown=0;box.innerHTML=arr.length?'':'<div class="empty"><h3>No cars match</h3><p>Try a higher budget, or switch off a filter.</p></div>';head.textContent=label;page()}
-function filt(arr){return arr.filter(m=>(!fPhoto.checked||(m.photo&&m.photo.src))&&(!fNew.checked||m.recent))}
+function filt(arr){return arr.filter(m=>!fPhoto.checked||(m.photo&&m.photo.src))}
 function budgetView(){
   chips.hidden=true;q.parentElement.hidden=true;
   if(!priced){box.innerHTML='<p class="note">Loading prices…</p>';return}
@@ -27,11 +27,11 @@ function pick(s){const b=index.find(x=>x.slug===s);if(!b)return;cur=s;
   const go=j=>{if(cur!==s||mode!=='brand')return;const arr=filt(j.map(m=>({...m,make:b.make})));show(arr,b.make+(b.country?' · '+b.country:'')+' · showing '+arr.length+' of '+b.models+' models')};
   if(byBrand[s])return go(byBrand[s]);
   fetch('data/catalog/'+encodeURIComponent(s)+'.json').then(r=>r.json()).then(j=>{byBrand[s]=Array.isArray(j)?j:[];go(byBrand[s])}).catch(()=>{box.innerHTML='<p class="note">Couldn’t load this brand.</p>'})}
-function chipsFor(arr){chips.innerHTML=arr.slice(0,48).map(b=>'<button type="button" data-s="'+esc(b.slug)+'" aria-pressed="'+(b.slug===cur)+'">'+esc(b.make)+'<small>'+(b.recent||b.models)+'</small></button>').join('')}
+function chipsFor(arr){chips.innerHTML=arr.slice(0,48).map(b=>'<button type="button" data-s="'+esc(b.slug)+'" aria-pressed="'+(b.slug===cur)+'">'+esc(b.make)+'<small>'+b.models+'</small></button>').join('')}
 function render(){for(const t of tabs.children)t.setAttribute('aria-pressed',t.dataset.m===mode);mode==='budget'?budgetView():brandView()}
 tabs.onclick=e=>{const t=e.target.closest('button');if(t){mode=t.dataset.m;render()}};
 chips.onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.s)};
-more.onclick=page;fPhoto.onchange=fNew.onchange=render;
+more.onclick=page;fPhoto.onchange=render;
 q.oninput=()=>{const t=q.value.trim().toLowerCase();chipsFor(t?index.filter(b=>b.make.toLowerCase().includes(t)):index)};
 addEventListener('landed:change',()=>{if(mode==='budget')budgetView()});
 

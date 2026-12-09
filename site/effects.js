@@ -1,3 +1,8 @@
+/* Photo fallback: Wikimedia refuses some direct thumbnail links; retry through Special:FilePath at a standard width */
+addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement)||im.dataset.fb)return;
+  const m=(im.currentSrc||im.src).match(/\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/);if(!m)return;
+  im.dataset.fb=1;im.src='https://commons.wikimedia.org/wiki/Special:FilePath/'+m[1]+'?width=960'},true);
+
 /* Hover and motion effects: glow cursor, magnetic buttons, click ripples, text scramble, spotlights, linked cost bars */
 {
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,fine=matchMedia('(pointer: fine)').matches;

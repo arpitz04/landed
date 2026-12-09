@@ -11,7 +11,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["site/**", "pipelines/**", ".github/workflows/**"]
+    paths: ["site/**", "!site/data/**", "pipelines/**", ".github/workflows/**"]
 
 permissions:
   contents: write
@@ -37,17 +37,16 @@ jobs:
       - name: Test pipelines
         run: python -m unittest -v tests.test_pipelines
       - name: Run pipelines
-        if: github.event_name != 'push'
         env:
           MARKETCHECK_API_KEY: ${{ secrets.MARKETCHECK_API_KEY }}
         run: python -m pipelines.run ${{ github.event.inputs.steps }}
       - name: Save fetched data to the repo
-        if: github.event_name != 'push'
         run: |
           git config user.name "landed-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data
           git diff --cached --quiet || git commit -m "data: refresh $(date -u +%F)"
+          git pull --rebase -q origin main || true
           git push
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
