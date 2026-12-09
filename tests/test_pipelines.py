@@ -77,7 +77,7 @@ class CatalogTest(TmpData):
 
     def test_us_list_and_umbrellas(self):
         makes = catalog.parse(SPARQL["results"]["bindings"])
-        vp = {"Results": [{"Model_Name": "Supra"}, {"Model_Name": "Land Cruiser"}]}
+        vp = {"Results": [{"Model_Name": "Supra"}, {"Model_Name": "Land Cruiser"}, {"MakeName": "TOYOTA"}]}
         with mock.patch.object(catalog, "get_json", return_value=vp), mock.patch.object(catalog.time, "sleep"):
             catalog.mark_us_current(None, {"toyota": makes["toyota"]})
         self.assertTrue(makes["toyota"]["models"]["Q2"]["us_current"])     # "Toyota Supra (A80)" -> "supra"

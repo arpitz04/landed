@@ -33,6 +33,7 @@ SELECT ?model WHERE {
 }
 """
 VPIC = "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/{make}/modelyear/{year}?format=json"
+VPIC_MAKES = "https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/car?format=json"
 COUNTRY = """
 SELECT ?b ?countryLabel WHERE {
   VALUES ?b { %s }
@@ -246,11 +247,14 @@ def mark_succeeded(makes, bindings):
 def mark_us_current(s, makes, years=(2025, 2026)):
     """Free NHTSA list of models sold in the US for recent model years; matched by name, brand prefix removed."""
     hit = 0
+    known = {norm(r.get("MakeName")) for r in get_json(s, VPIC_MAKES, timeout=60).get("Results", [])}
     for m in makes.values():
+        if norm(m["make"]) not in known:
+            continue
         names = set()
         for y in years:
             try:
-                d = get_json(s, VPIC.format(make=requests_quote(m["make"]), year=y), timeout=30)
+                d = get_json(s, VPIC.format(make=requests_quote(m["make"]), year=y), timeout=30, tries=2)
             except Exception:
                 continue
             names |= {norm(r.get("Model_Name")) for r in d.get("Results", [])}

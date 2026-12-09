@@ -208,7 +208,7 @@ def catalogue_photos(s, budget=15000):
     return len(wanted), shown
 
 
-def catalogue_galleries(s, budget=500, max_age_days=60):
+def catalogue_galleries(s, budget=300, max_age_days=60):
     """Multi-angle galleries for the models people are most likely to open."""
     done = read_json(DATA / "gallery_index.json", {}) or {}
     today = dt.date.today()
