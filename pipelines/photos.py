@@ -101,7 +101,7 @@ def listing_photos(s):
     return len(out), len(seeds)
 
 
-def catalogue_photos(s, budget=3000):
+def catalogue_photos(s, budget=15000):
     """Fill the cache for catalogue images; at most `budget` new files per run."""
     cache = read_json(DATA / "photo_cache.json", {})
     wanted = []
