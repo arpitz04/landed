@@ -13,18 +13,22 @@ ENDPOINT = "https://query.wikidata.org/sparql"
 
 # Items that are an "automobile model" (Q3231690) or "automobile generation" (Q59773381),
 # with their manufacturer (P176) or brand (P1716).
+# Kept deliberately light: the public endpoint stops queries after 60 seconds.
 QUERY = """
-SELECT ?model ?modelLabel ?brand ?brandLabel ?maker ?makerLabel ?countryLabel ?image ?start ?end WHERE {
+SELECT ?model ?modelLabel ?brand ?brandLabel ?maker ?makerLabel ?image ?start ?end WHERE {
   VALUES ?cls { wd:Q3231690 wd:Q59773381 }
   ?model wdt:P31 ?cls .
-  OPTIONAL { ?model wdt:P1716 ?brand . }
-  OPTIONAL { ?model wdt:P176 ?maker . }
-  FILTER(BOUND(?brand) || BOUND(?maker))
+  { ?model wdt:P1716 ?brand . } UNION { ?model wdt:P176 ?maker . }
   OPTIONAL { ?model wdt:P18 ?image . }
   OPTIONAL { ?model wdt:P2031|wdt:P571 ?start . }
   OPTIONAL { ?model wdt:P2032|wdt:P2669 ?end . }
-  OPTIONAL { ?brand wdt:P17 ?bc . } OPTIONAL { ?maker wdt:P17 ?mc . }
-  BIND(COALESCE(?bc, ?mc) AS ?country)
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
+}
+"""
+COUNTRY = """
+SELECT ?b ?countryLabel WHERE {
+  VALUES ?b { %s }
+  ?b wdt:P17 ?country .
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
 }
 """
@@ -53,15 +57,19 @@ def brand_name(label):
     return ALIAS.get(out.lower(), out)
 
 
-# Prices and Commons categories come from a second, lighter query so a timeout there never blocks the catalogue.
-EXTRA = """
-SELECT ?model ?amt ?unit ?date ?cat WHERE {
+# Prices and Commons categories come from two more small queries, so a timeout there never blocks the catalogue.
+PRICES = """
+SELECT ?model ?amt ?unit ?date WHERE {
   VALUES ?cls { wd:Q3231690 wd:Q59773381 }
-  ?model wdt:P31 ?cls .
-  OPTIONAL { ?model p:P2284 ?ps . ?ps psv:P2284 ?pv . ?pv wikibase:quantityAmount ?amt ; wikibase:quantityUnit ?unit .
-             OPTIONAL { ?ps pq:P585 ?date . } }
-  OPTIONAL { ?model wdt:P373 ?cat . }
-  FILTER(BOUND(?amt) || BOUND(?cat))
+  ?model wdt:P31 ?cls ; p:P2284 ?ps .
+  ?ps psv:P2284 ?pv . ?pv wikibase:quantityAmount ?amt ; wikibase:quantityUnit ?unit .
+  OPTIONAL { ?ps pq:P585 ?date . }
+}
+"""
+CATS = """
+SELECT ?model ?cat WHERE {
+  VALUES ?cls { wd:Q3231690 wd:Q59773381 }
+  ?model wdt:P31 ?cls ; wdt:P373 ?cat .
 }
 """
 # Currency item -> (code, approx USD per unit). Rough rates, for budget filtering only.
@@ -136,9 +144,12 @@ def parse(bindings):
         name = brand_name(badge or maker)
         m = makes[name.lower()]
         m["make"] = m["make"] or name
+        src = next((g(b, "brand") for b in rs if g(b, "brand") and lab(g(b, "brandLabel"))), None) or \
+            next((g(b, "maker") for b in rs if g(b, "maker")), None)
+        if src:
+            m.setdefault("qids", set()).add(src.rsplit("/", 1)[-1])
         cur = m["models"].get(qid) or {"id": qid, "model": label, "from": None, "to": None, "image": None}
         for b in rs:
-            m["country"] = m["country"] or g(b, "countryLabel")
             ys, ye = year(g(b, "start")), year(g(b, "end"))
             if ys and (cur["from"] is None or ys < cur["from"]):
                 cur["from"] = ys
@@ -180,16 +191,33 @@ def build(makes, min_models=1):
     return index, per_make
 
 
+def sparql(s, q):
+    return get_json(s, ENDPOINT, data={"query": q, "format": "json"}, timeout=120)["results"]["bindings"]
+
+
+def add_countries(s, makes):
+    qids = sorted({q for m in makes.values() for q in m.get("qids", ())})
+    country = {}
+    for i in range(0, len(qids), 300):
+        vals = " ".join("wd:" + q for q in qids[i:i + 300])
+        for b in sparql(s, COUNTRY % vals):
+            country.setdefault(b["b"]["value"].rsplit("/", 1)[-1], b.get("countryLabel", {}).get("value"))
+    for m in makes.values():
+        m["country"] = next((country[q] for q in sorted(m.get("qids", ())) if country.get(q)), None)
+
+
 def run():
     s = session()
-    data = get_json(s, ENDPOINT, params={"query": QUERY, "format": "json"}, timeout=120)
-    makes = parse(data["results"]["bindings"])
-    extra_ok = True
-    try:
-        ex = get_json(s, ENDPOINT, params={"query": EXTRA, "format": "json"}, timeout=120)
-        apply_extra(makes, ex["results"]["bindings"])
-    except Exception as e:  # prices are a bonus; never fail the catalogue for them
-        extra_ok = str(e)[:120]
+    makes = parse(sparql(s, QUERY))
+    notes = {}
+    for name, fn in (("countries", lambda: add_countries(s, makes)),
+                     ("prices", lambda: apply_extra(makes, sparql(s, PRICES))),
+                     ("categories", lambda: apply_extra(makes, sparql(s, CATS)))):
+        try:  # extras are a bonus; never fail the catalogue for them
+            fn()
+            notes[name] = "ok"
+        except Exception as e:
+            notes[name] = str(e)[:120]
     index, per_make = build(makes, min_models=1)
     out = DATA / "catalog"
     for f in out.glob("*.json"):
@@ -198,8 +226,7 @@ def run():
         write_json(out / f"{s_}.json", models)
     write_json(out / "index.json", index)
     return {"brands": len(index), "models": sum(i["models"] for i in index),
-            "with_photo": sum(i["photos"] for i in index), "priced": sum(i["priced"] for i in index),
-            "recent": sum(i["recent"] for i in index), "prices_query": extra_ok}
+            "with_photo": sum(i["photos"] for i in index), "priced": sum(i["priced"] for i in index), **notes}
 
 
 if __name__ == "__main__":

@@ -20,11 +20,11 @@ def session():
     return s
 
 
-def get_json(s, url, params=None, tries=4, timeout=90):
-    """GET with exponential backoff; honours Retry-After on 429/503."""
+def get_json(s, url, params=None, tries=4, timeout=90, data=None):
+    """GET (or POST when `data` is given) with exponential backoff; honours Retry-After on 429/503."""
     for i in range(tries):
         try:
-            r = s.get(url, params=params, timeout=timeout)
+            r = s.post(url, data=data, timeout=timeout) if data is not None else s.get(url, params=params, timeout=timeout)
             if r.status_code in (429, 503):
                 wait = int(r.headers.get("Retry-After", 2 ** (i + 2)))
                 time.sleep(min(wait, 60))

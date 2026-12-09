@@ -92,8 +92,9 @@ class CatalogTest(TmpData):
             self.assertEqual(catalog.brand_name(raw), want, raw)
 
     def test_run_writes_files(self):
-        with mock.patch.object(catalog, "get_json", return_value=SPARQL):
+        with mock.patch.object(catalog, "get_json", return_value=SPARQL) as g:
             res = catalog.run()
+        self.assertIn("data", g.call_args.kwargs)          # long queries go by POST
         self.assertEqual((res["brands"], res["models"], res["with_photo"]), (2, 3, 2))
         idx = json.loads((self.data / "catalog" / "index.json").read_text())
         self.assertEqual(idx[0]["slug"], "toyota")
