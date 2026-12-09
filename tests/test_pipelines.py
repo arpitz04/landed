@@ -10,10 +10,13 @@ from pipelines import catalog, common, listings, photos
 FX = Path(__file__).parent / "fixtures"
 
 
-def row(q, label, mk, mklabel, image=None, start=None, end=None, country="Japan"):
+def row(q, label, mk, mklabel, image=None, start=None, end=None, country="Japan", brand=None, brandlabel=None):
     r = {"model": {"value": f"http://www.wikidata.org/entity/{q}"}, "modelLabel": {"value": label},
-         "make": {"value": f"http://www.wikidata.org/entity/{mk}"}, "makeLabel": {"value": mklabel},
+         "maker": {"value": f"http://www.wikidata.org/entity/{mk}"}, "makerLabel": {"value": mklabel},
          "countryLabel": {"value": country}}
+    if brand:
+        r["brand"] = {"value": f"http://www.wikidata.org/entity/{brand}"}
+        r["brandLabel"] = {"value": brandlabel}
     if image:
         r["image"] = {"value": "http://commons.wikimedia.org/wiki/Special:FilePath/" + image}
     if start:
@@ -26,8 +29,10 @@ def row(q, label, mk, mklabel, image=None, start=None, end=None, country="Japan"
 SPARQL = {"results": {"bindings": [
     row("Q1", "Toyota Land Cruiser 300", "Q53268", "Toyota", "Toyota_LC300_front.jpg", "2021"),
     row("Q1", "Toyota Land Cruiser 300", "Q53268", "Toyota", None, "2020"),        # duplicate row, earlier year
-    row("Q2", "Toyota Supra (A80)", "Q53268", "Toyota", "Supra%20A80.jpg", "1993", "2002"),
+    row("Q2", "Toyota Supra (A80)", "Q53268", "Toyota Motor Corporation", "Supra%20A80.jpg", "1993", "2002"),
     row("Q3", "Q999999", "Q53268", "Toyota"),                                     # unlabelled -> skipped
+    row("Q8", "Daihatsu Mira", "Q53268", "Toyota", "Mira.jpg", brand="Q1", brandlabel="Daihatsu"),  # badge wins
+    row("Q9", "Daihatsu Hijet", "Q1", "Daihatsu"),
     row("Q4", "Tata Nexon", "Q201", "Tata Motors", None, "2017", country="India"),
     row("Q5", "Tata Punch", "Q201", "Tata Motors", "Tata Punch.jpg", "2021", country="India"),
     row("Q6", "Lonely car", "Q300", "Tiny Brand"),                                 # brand with one model -> dropped
@@ -60,22 +65,29 @@ class TmpData(unittest.TestCase):
 class CatalogTest(TmpData):
     def test_parse_and_build(self):
         makes = catalog.parse(SPARQL["results"]["bindings"])
-        self.assertEqual(len(makes["Q53268"]["models"]), 2)
-        lc = makes["Q53268"]["models"]["Q1"]
+        self.assertEqual(set(makes["toyota"]["models"]), {"Q1", "Q2"})   # merged with "Toyota Motor Corporation", no Mira
+        lc = makes["toyota"]["models"]["Q1"]
         self.assertEqual(lc["from"], 2020)
         self.assertEqual(lc["image"], "Toyota LC300 front.jpg")
-        self.assertEqual(makes["Q53268"]["models"]["Q2"]["image"], "Supra A80.jpg")
+        self.assertEqual(makes["toyota"]["models"]["Q2"]["image"], "Supra A80.jpg")
+        self.assertEqual(set(makes["daihatsu"]["models"]), {"Q8", "Q9"})
         index, per = catalog.build(makes, min_models=2)
-        self.assertEqual([i["make"] for i in index], ["Toyota", "Tata Motors"])
-        self.assertEqual(index[0]["photos"], 2)
+        self.assertEqual(sorted(i["make"] for i in index), ["Daihatsu", "Tata", "Toyota"])
+
+    def test_brand_names(self):
+        for raw, want in [("Ford Motor Company", "Ford"), ("Audi AG", "Audi"), ("Hyundai Motor Company", "Hyundai"),
+                          ("Mitsubishi Motors", "Mitsubishi"), ("Suzuki Motor Corporation", "Suzuki"), ("Volvo Cars", "Volvo"),
+                          ("Škoda Auto", "Škoda"), ("Mercedes-Benz Group", "Mercedes-Benz"), ("BMW", "BMW"),
+                          ("Tata Motors", "Tata"), ("Alfa Romeo", "Alfa Romeo"), ("General Motors", "General Motors")]:
+            self.assertEqual(catalog.brand_name(raw), want, raw)
 
     def test_run_writes_files(self):
         with mock.patch.object(catalog, "get_json", return_value=SPARQL):
             res = catalog.run()
-        self.assertEqual(res, {"brands": 2, "models": 4, "with_photo": 3})
+        self.assertEqual(res, {"brands": 3, "models": 6, "with_photo": 4})
         idx = json.loads((self.data / "catalog" / "index.json").read_text())
         self.assertEqual(idx[0]["slug"], "toyota")
-        self.assertTrue((self.data / "catalog" / "tata-motors.json").exists())
+        self.assertTrue((self.data / "catalog" / "tata.json").exists())
 
 
 class PhotoTest(TmpData):
