@@ -11,7 +11,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["site/**", "!site/data/**", "pipelines/**", ".github/workflows/**"]
+    paths: ["site/**", "!site/data/**", "pipelines/**", "tests/**", ".github/workflows/**"]
 
 permissions:
   contents: write
