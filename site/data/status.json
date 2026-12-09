@@ -1,34 +1,36 @@
 {
  "catalog": {
-  "ok": false,
-  "at": "2026-12-09T08:58:04+00:00",
+  "ok": true,
+  "at": "2026-12-09T09:37:50+00:00",
   "result": {
-   "brands": 677,
-   "models": 13031,
-   "with_photo": 11560
-  },
-  "error_at": "2026-12-09T09:29:09+00:00",
-  "error": "500 Server Error: Internal Server Error for url: https://query.wikidata.org/sparql?query=%0ASELECT+%3Fmodel+%3FmodelLabel+%3Fbrand+%3FbrandLabel+%3Fmaker+%3FmakerLabel+%3FcountryLabel+%3Fimage+%3Fstart+%3Fend+WHERE+%7B%0A++VALUES+%3Fcls+%7B+wd%3AQ3231690+wd%3AQ59773381+%7D%0A++%3Fmodel+wdt%3AP31+%3F"
+   "brands": 57,
+   "models": 97,
+   "with_photo": 78,
+   "priced": 2,
+   "countries": "ok",
+   "prices": "ok",
+   "categories": "ok"
+  }
  },
  "photos": {
   "ok": true,
-  "at": "2026-12-09T09:33:23+00:00",
+  "at": "2026-12-09T09:38:14+00:00",
   "result": {
-   "priced_models": 0,
+   "priced_models": 2,
    "listing_photos": "20/20",
-   "catalogue_files_checked": 8774,
-   "catalogue_hero_photos": 8558,
-   "galleries_new": 0,
-   "galleries_total": 0
+   "catalogue_files_checked": 1,
+   "catalogue_hero_photos": 76,
+   "galleries_new": 76,
+   "galleries_total": 76
   }
  },
  "listings": {
   "ok": true,
-  "at": "2026-12-09T09:36:00+00:00",
+  "at": "2026-12-09T09:39:14+00:00",
   "result": {
    "live_listings": 0,
    "marketcheck": "off (no key)"
   }
  },
- "updated": "2026-12-09T09:36:00+00:00"
+ "updated": "2026-12-09T09:39:14+00:00"
 }
