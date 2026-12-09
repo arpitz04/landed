@@ -5,6 +5,7 @@ Writes:
   site/data/catalog/<slug>.json  -> [{id, model, from, to, image}]    (models of one brand)
 """
 import re
+import time
 from collections import defaultdict
 
 from .common import DATA, get_json, session, slug, write_json
@@ -20,11 +21,18 @@ SELECT ?model ?modelLabel ?brand ?brandLabel ?maker ?makerLabel ?image ?start ?e
   ?model wdt:P31 ?cls .
   { ?model wdt:P1716 ?brand . } UNION { ?model wdt:P176 ?maker . }
   OPTIONAL { ?model wdt:P18 ?image . }
-  OPTIONAL { ?model wdt:P2031|wdt:P571 ?start . }
-  OPTIONAL { ?model wdt:P2032|wdt:P2669 ?end . }
+  OPTIONAL { ?model wdt:P2031|wdt:P571|wdt:P580|wdt:P729 ?start . }
+  OPTIONAL { ?model wdt:P2032|wdt:P2669|wdt:P582|wdt:P730 ?end . }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
 }
 """
+SUCC = """
+SELECT ?model WHERE {
+  VALUES ?cls { wd:Q3231690 wd:Q59773381 }
+  ?model wdt:P31 ?cls ; wdt:P156 ?next .
+}
+"""
+VPIC = "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/{make}/modelyear/{year}?format=json"
 COUNTRY = """
 SELECT ?b ?countryLabel WHERE {
   VALUES ?b { %s }
@@ -160,13 +168,34 @@ def parse(bindings):
     return makes
 
 
+def norm(s):
+    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+
+
+def short_name(label, make):
+    """'Toyota RAV4 (XA50)' -> 'rav4' (brand and generation code removed)."""
+    t = re.sub(r"\s*\(.*?\)\s*", " ", label)
+    if t.lower().startswith(make.lower()):
+        t = t[len(make):]
+    return norm(t)
+
+
 def is_current(x):
-    ended = x.get("to") is not None and x["to"] < 2025
-    if ended:
+    """On sale today: not ended, not replaced, and either launched since 2015, on the US 2025/26 model list,
+    or carrying a recent list price."""
+    if x.get("to") is not None and x["to"] < 2025:
         return False
-    if (x.get("from") or 0) >= 2015:
+    if x.get("succeeded"):
+        return False
+    if (x.get("from") or 0) >= 2015 or x.get("us_current"):
         return True
     return x.get("from") is None and ((x.get("price") or {}).get("year") or 0) >= 2023
+
+
+def drop_umbrellas(models):
+    """If 'Toyota RAV4' and its current generation 'Toyota RAV4 (XA50)' are both listed, keep the generation."""
+    labels = {m["model"] for m in models}
+    return [m for m in models if not any(l != m["model"] and l.startswith(m["model"] + " (") for l in labels)]
 
 
 def build(makes, min_models=1):
@@ -175,7 +204,8 @@ def build(makes, min_models=1):
     for _, m in sorted(makes.items(), key=lambda kv: -len(kv[1]["models"])):
         # New cars only: drop anything discontinued before 2025 or launched before 2015, and models whose
         # dates are unknown unless a recent list price shows they are on sale.
-        models = sorted((x for x in m["models"].values() if is_current(x)), key=lambda x: (-(x["from"] or 0), x["model"]))
+        models = drop_umbrellas([x for x in m["models"].values() if is_current(x)])
+        models.sort(key=lambda x: (-(x["from"] or 0), x["model"]))
         if len(models) < min_models:
             continue
         for x in models:
@@ -206,16 +236,52 @@ def add_countries(s, makes):
         m["country"] = next((country[q] for q in sorted(m.get("qids", ())) if country.get(q)), None)
 
 
+def mark_succeeded(makes, bindings):
+    gone = {b["model"]["value"].rsplit("/", 1)[-1] for b in bindings}
+    for m in makes.values():
+        for q, x in m["models"].items():
+            x["succeeded"] = q in gone
+
+
+def mark_us_current(s, makes, years=(2025, 2026)):
+    """Free NHTSA list of models sold in the US for recent model years; matched by name, brand prefix removed."""
+    hit = 0
+    for m in makes.values():
+        names = set()
+        for y in years:
+            try:
+                d = get_json(s, VPIC.format(make=requests_quote(m["make"]), year=y), timeout=30)
+            except Exception:
+                continue
+            names |= {norm(r.get("Model_Name")) for r in d.get("Results", [])}
+            time.sleep(0.2)
+        if not names:
+            continue
+        for x in m["models"].values():
+            sn = short_name(x["model"], m["make"])
+            if sn and sn in names:
+                x["us_current"] = True
+                hit += 1
+    return hit
+
+
+def requests_quote(t):
+    from urllib.parse import quote
+    return quote(t, safe="")
+
+
 def run():
     s = session()
     makes = parse(sparql(s, QUERY))
     notes = {}
     for name, fn in (("countries", lambda: add_countries(s, makes)),
                      ("prices", lambda: apply_extra(makes, sparql(s, PRICES))),
-                     ("categories", lambda: apply_extra(makes, sparql(s, CATS)))):
+                     ("categories", lambda: apply_extra(makes, sparql(s, CATS))),
+                     ("successors", lambda: mark_succeeded(makes, sparql(s, SUCC))),
+                     ("us_model_list", lambda: mark_us_current(s, makes))):
         try:  # extras are a bonus; never fail the catalogue for them
-            fn()
-            notes[name] = "ok"
+            r = fn()
+            notes[name] = "ok" if r is None else r
         except Exception as e:
             notes[name] = str(e)[:120]
     index, per_make = build(makes, min_models=1)
@@ -223,7 +289,7 @@ def run():
     for f in out.glob("*.json"):
         f.unlink()
     for s_, models in per_make.items():
-        write_json(out / f"{s_}.json", models)
+        write_json(out / f"{s_}.json", [{k: v for k, v in x.items() if k not in ("succeeded", "us_current")} for x in models])
     write_json(out / "index.json", index)
     return {"brands": len(index), "models": sum(i["models"] for i in index),
             "with_photo": sum(i["photos"] for i in index), "priced": sum(i["priced"] for i in index), **notes}

@@ -75,8 +75,21 @@ class CatalogTest(TmpData):
         self.assertEqual(sorted(i["make"] for i in index), ["Tata", "Toyota"])      # Daihatsu has no current models
         self.assertEqual([m["model"] for m in per["toyota"]], ["Toyota Land Cruiser 300"])  # Supra A80 ended 2002
 
+    def test_us_list_and_umbrellas(self):
+        makes = catalog.parse(SPARQL["results"]["bindings"])
+        vp = {"Results": [{"Model_Name": "Supra"}, {"Model_Name": "Land Cruiser"}]}
+        with mock.patch.object(catalog, "get_json", return_value=vp), mock.patch.object(catalog.time, "sleep"):
+            catalog.mark_us_current(None, {"toyota": makes["toyota"]})
+        self.assertTrue(makes["toyota"]["models"]["Q2"]["us_current"])     # "Toyota Supra (A80)" -> "supra"
+        self.assertEqual(catalog.short_name("Toyota RAV4 (XA50)", "Toyota"), "rav4")
+        kept = catalog.drop_umbrellas([{"model": "Toyota RAV4"}, {"model": "Toyota RAV4 (XA50)"}, {"model": "Toyota Yaris"}])
+        self.assertEqual([m["model"] for m in kept], ["Toyota RAV4 (XA50)", "Toyota Yaris"])
+        catalog.mark_succeeded(makes, [{"model": {"value": "http://www.wikidata.org/entity/Q1"}}])
+        self.assertFalse(catalog.is_current(makes["toyota"]["models"]["Q1"]))   # replaced by a newer model
+
     def test_is_current(self):
         c = catalog.is_current
+        self.assertTrue(c({"from": 1994, "to": None, "us_current": True}))
         self.assertTrue(c({"from": 2021, "to": None}))
         self.assertTrue(c({"from": 2019, "to": 2026}))
         self.assertFalse(c({"from": 2016, "to": 2022}))
@@ -92,9 +105,9 @@ class CatalogTest(TmpData):
             self.assertEqual(catalog.brand_name(raw), want, raw)
 
     def test_run_writes_files(self):
-        with mock.patch.object(catalog, "get_json", return_value=SPARQL) as g:
+        with mock.patch.object(catalog, "get_json", return_value=SPARQL) as g, mock.patch.object(catalog.time, "sleep"):
             res = catalog.run()
-        self.assertIn("data", g.call_args.kwargs)          # long queries go by POST
+        self.assertIn("data", g.call_args_list[0].kwargs)  # long queries go by POST
         self.assertEqual((res["brands"], res["models"], res["with_photo"]), (2, 3, 2))
         idx = json.loads((self.data / "catalog" / "index.json").read_text())
         self.assertEqual(idx[0]["slug"], "toyota")
