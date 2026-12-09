@@ -224,8 +224,8 @@ def build(makes, min_models=1):
             continue
         for x in models:
             x["recent"] = True
-            if m.get("domain"):
-                x["dom"] = m["domain"]
+            if m.get("url"):
+                x["burl"] = m["url"]
         s = slug(m["make"])
         while s in used:
             s += "-2"

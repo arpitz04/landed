@@ -6,11 +6,11 @@ const box=$('xGrid'),chips=$('xChips'),q=$('xQ'),more=$('xMore'),head=$('xHead')
 const LD=window.LD,S=window.LS||{dest:'IN',bud:0};
 let index=[],priced=null,list=[],shown=0,cur=null,mode='budget',byBrand={};const PAGE=48;
 const money=usd=>LD.fmt(usd,LD.D[S.dest].cur);
-const yrs=m=>m.from?(m.from+(m.to?'–'+m.to:m.from>=2018?'–now':'')):'';
-const lucky=(q,d)=>'https://duckduckgo.com/?q='+encodeURIComponent('!ducky '+q+(d?' site:'+d:' official site'));
-const official=m=>m.url||lucky((m.make||'')+' '+m.model.replace(/\s*\(.*?\)/g,''),m.dom);
+const yrs=m=>m.from?(m.to?m.from+'–'+m.to:m.from>=2015?m.from+'–now':'Nameplate since '+m.from):'';
+const official=m=>m.url||m.burl||'https://www.google.com/search?q='+encodeURIComponent((m.make||'')+' official website');
+const goLabel=m=>m.url?'Car page ↗':(m.make||'Brand')+' website ↗';
 function card(m,i){const p=m.photo;
-  return '<a class="xm nbord" href="'+esc(official(m))+'" target="_blank" rel="noopener" style="--i:'+i+'" aria-label="'+esc(m.model)+' official page (opens in a new tab)"><div class="xi">'+(p&&p.src?'<img src="'+esc(p.src)+'" alt="'+esc(m.model)+'" loading="lazy">':'<div class="nophoto"><small>No professional photo yet</small></div>')+'</div>'
+  return '<a class="xm nbord" href="'+esc(official(m))+'" target="_blank" rel="noopener" style="--i:'+i+';--go:&quot;'+esc(goLabel(m).replace(/["'\\]/g,''))+'&quot;" aria-label="'+esc(m.model)+': '+esc(goLabel(m).replace(' ↗',''))+' (opens in a new tab)"><div class="xi">'+(p&&p.src?'<img src="'+esc(p.src)+'" alt="'+esc(m.model)+'" loading="lazy">':'<div class="nophoto"><small>No professional photo yet</small></div>')+'</div>'
   +'<div class="xb"><div class="xt">'+esc(m.model)+'</div><div class="xy">'+esc([m.make,yrs(m)].filter(Boolean).join(' · '))+'</div>'
   +(m.price?'<div class="xp">'+money(m.price.usd)+'</div>':'')
   +(p&&p.src?'<span class="cred">Photo: '+esc(p.author)+' · '+esc(p.license)+'</span>':'')+'</div></a>'}

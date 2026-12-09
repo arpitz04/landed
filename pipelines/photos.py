@@ -259,12 +259,6 @@ def write_priced():
     return len(out)
 
 
-def lucky(q, domain=None):
-    """DuckDuckGo's !ducky jumps straight to the first result: the car's page on the maker's site."""
-    from urllib.parse import quote
-    return "https://duckduckgo.com/?q=" + quote("!ducky " + q + (f" site:{domain}" if domain else " official site"))
-
-
 def seed_links():
     """Official page for each listed car: its model page, else its brand page, from the catalogue."""
     from .catalog import norm
@@ -283,7 +277,7 @@ def seed_links():
             if norm(nm) in norm(m["model"]) and m.get("url"):
                 url = m["url"]
                 break
-        out[cid] = url or lucky(f"{mk} {nm}", brand.get("domain"))
+        out[cid] = url or brand.get("url")
     out = {k: v for k, v in out.items() if v}
     write_json(DATA / "links.json", out, compact=False)
     return len(out)
