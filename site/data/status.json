@@ -1,1 +1,29 @@
-{}
+{
+ "catalog": {
+  "ok": true,
+  "at": "2026-12-09T08:58:04+00:00",
+  "result": {
+   "brands": 677,
+   "models": 13031,
+   "with_photo": 11560
+  }
+ },
+ "photos": {
+  "ok": true,
+  "at": "2026-12-09T08:58:17+00:00",
+  "result": {
+   "listing_photos": "20/22",
+   "catalogue_new_files": 3000,
+   "catalogue_photos_cached": 2985
+  }
+ },
+ "listings": {
+  "ok": true,
+  "at": "2026-12-09T08:59:21+00:00",
+  "result": {
+   "live_listings": 0,
+   "marketcheck": "off (no key)"
+  }
+ },
+ "updated": "2026-12-09T08:59:21+00:00"
+}
