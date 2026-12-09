@@ -105,7 +105,9 @@ class CatalogTest(TmpData):
             self.assertEqual(catalog.brand_name(raw), want, raw)
 
     def test_run_writes_files(self):
-        with mock.patch.object(catalog, "get_json", return_value=SPARQL) as g, mock.patch.object(catalog.time, "sleep"):
+        empty = {"results": {"bindings": []}, "Results": []}
+        with mock.patch.object(catalog, "get_json", side_effect=lambda *a, **k: SPARQL if "UNION" in (k.get("data") or {}).get("query", "") else empty) as g, \
+                mock.patch.object(catalog.time, "sleep"):
             res = catalog.run()
         self.assertIn("data", g.call_args_list[0].kwargs)  # long queries go by POST
         self.assertEqual((res["brands"], res["models"], res["with_photo"]), (2, 3, 2))
