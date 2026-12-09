@@ -4,13 +4,13 @@ const {FX,D,O,DK,CARS,fmt,unit,quote,parse,svgCar}=LD;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const S={dest:'IN',bud:0,cond:'any',fuel:'any',body:'any',seats:0,from:''};
+const S={dest:'IN',bud:0,cond:'any',fuel:'any',body:'any',seats:0,from:''};window.LS=S;
 const IMG={};
 const byId=id=>CARS.find(c=>c.id===id);
 const PH=Object.assign({},window.PHOTOS||{});
 const psrc=p=>typeof p==='string'?p:p&&p.src;
-const cred=c=>{const p=PH[c.id];return p&&typeof p==='object'?'<a class="cred" href="'+esc(p.page)+'" target="_blank" rel="noopener">Photo: '+esc(p.author)+' · '+esc(p.license)+'</a>':''};
-const pic=(c,col)=>!col&&psrc(PH[c.id])?'<img class="photo" src="'+esc(psrc(PH[c.id]))+'" alt="'+esc(c.n)+'" loading="lazy">':IMG[c.id]&&!col?'<img src="'+IMG[c.id]+'" alt="'+esc(c.n)+'">':svgCar(c,col||c.col);
+const cred=c=>{const p=PH[c.id];return p&&typeof p==='object'?'<span class="cred">Photo: '+esc(p.author)+' · '+esc(p.license)+'</span>':''};
+const pic=(c,col)=>!col&&psrc(PH[c.id])?'<img class="photo" src="'+esc(psrc(PH[c.id]))+'" alt="'+esc(c.n)+'" loading="lazy">':col?svgCar(c,col):'<div class="nophoto"><span>'+esc(c.n)+'</span><small>Photo coming soon</small></div>';
 const heart='<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.4 3.2 5 6.6 5c2.1 0 3.6 1.2 5.4 3.2C13.8 6.2 15.3 5 17.4 5 20.8 5 23 8.4 21.5 11.8 19.5 16.4 12 21 12 21z"/></svg>';
 
 /* ---------- budget slider: log scale, right end = no limit ---------- */
@@ -51,7 +51,7 @@ $('destRow').innerHTML=DK.map(k=>'<button type="button" data-d="'+k+'">'+D[k].n+
 $('destRow').onclick=e=>{const b=e.target.closest('button');if(b)pickCountry(b.dataset.d)};
 $('from').innerHTML+=Object.keys(O).map(k=>'<option value="'+k+'">From '+O[k].n+'</option>').join('');
 for(const k of['cond','fuel','body','seats','from'])$(k).onchange=e=>{S[k]=k==='seats'?+e.target.value:e.target.value;run()};
-$('budR').oninput=e=>{S.bud=v2b(+e.target.value);budOut();readout();render(false)};
+$('budR').oninput=e=>{S.bud=v2b(+e.target.value);budOut();readout();render(false);dispatchEvent(new Event('landed:change'))};
 const budOut=()=>{$('budO').textContent=S.bud?'up to '+fmt(S.bud,D[S.dest].cur):'No limit'};
 function setCtl(){
   for(const k of['cond','fuel','body','seats','from']){const el=$(k);el.value=String(S[k]);el.classList.toggle('set',!!S[k]&&S[k]!=='any')}
@@ -85,14 +85,14 @@ function render(anim){
   if(!t){$('topPick').innerHTML='<div class="empty"><h3>Nothing lands yet</h3><p>No car matches all of that for '+esc(D[S.dest].n)+'. Loosen a filter, or spin the globe to another country.</p><div class="acts" style="justify-content:center"><button class="btn pri" id="loosen" type="button">Loosen filters</button></div></div>';
     $('loosen').onclick=()=>{Object.assign(S,{fuel:'any',body:'any',cond:'any',from:'',seats:0});run()};$('grid').innerHTML='';G&&G.route(null)}
   else{const c=t.c;
-    $('topPick').innerHTML='<div class="top nbord"><div class="tstage" data-open="'+c.id+'"><span class="tlabel">Top pick for you</span><span data-img="'+c.id+'" style="display:contents">'+pic(c)+'</span>'+cred(c)+'<button class="t3d" type="button" data-open="'+c.id+'">Explore in 3D</button></div>'
+    $('topPick').innerHTML='<div class="top nbord"><div class="tstage" data-open="'+c.id+'"><span class="tlabel">Top pick for you</span><span data-img="'+c.id+'" style="display:contents">'+pic(c)+'</span>'+cred(c)+'<button class="t3d" type="button" data-open="'+c.id+'">View photos</button></div>'
     +'<div class="tinfo"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+esc(c.n)+'</h3><p class="meta">'+(c.used?'Used, '+c.y:'New, '+c.y)+' · '+c.seats+' seats · '+({ev:'electric',petrol:'petrol',diesel:'diesel',hybrid:'hybrid'}[c.f])+' · from '+O[c.o].n+'</p></div>'+(c.o===S.dest?'<span class="badge ok">Local car</span>':t.st==='ok'?'<span class="badge ok">Clear to import</span>':'<span class="badge warn">Allowed, extra steps</span>')+'</div>'
     +'<div class="tot"><span class="big" data-usd="'+t.total+'" data-cur="'+cur+'">'+fmt(t.total,cur)+'</span><small>at your door in about '+t.days+' days · car alone '+fmt(c.p,cur)+'<br>'+fitTxt(t,cur)+'</small></div>'
     +bar(t,'stack')+legend(t,cur)+'<ul class="notes">'+t.n.map(x=>'<li class="'+(x[0]==='w'?'w':x[0]==='x'?'x':'')+'">'+esc(x[1])+'</li>').join('')+'</ul>'
-    +'<div class="acts"><button class="btn pri" type="button" data-open="'+c.id+'">Explore in 3D and customise</button><button class="btn" type="button" id="copyTop">Copy quote</button></div></div></div>';
+    +'<div class="acts"><button class="btn pri" type="button" data-open="'+c.id+'">View photos and customise</button><button class="btn" type="button" id="copyTop">Copy quote</button></div></div></div>';
     $('copyTop').onclick=e=>copy(e.target,quoteText(t,cur));
     $('grid').innerHTML=ok.slice(1).map((q,i)=>{const c=q.c;return '<article class="cc nbord" tabindex="0" data-open="'+c.id+'" data-o="'+c.o+'" style="--i:'+i+'"><div class="cimg"><span class="org">'+O[c.o].n+'</span><button class="fav'+(inG(c.id)?' on':'')+'" type="button" data-fav="'+c.id+'" aria-label="Save '+esc(c.n)+'">'+heart+'</button><span class="glare"></span><span data-img="'+c.id+'" style="display:contents">'+pic(c)+'</span>'+cred(c)+'</div>'
-      +'<div class="cb"><div class="nm">'+esc(c.n)+'</div><div class="sm">'+(c.used?'Used '+c.y:'New')+' · '+c.seats+' seats · '+(c.s==='R'?'right':'left')+'-hand drive</div>'+bar(q,'mini')+'<div class="crow"><span class="cp" data-usd="'+q.total+'" data-cur="'+cur+'">'+fmt(q.total,cur)+'</span>'+(q.st==='warn'?'<span class="badge warn">Extra steps</span>':'')+fitTxt(q,cur)+'</div></div><span class="peek">View in 3D</span></article>'}).join('');
+      +'<div class="cb"><div class="nm">'+esc(c.n)+'</div><div class="sm">'+(c.used?'Used '+c.y:'New')+' · '+c.seats+' seats · '+(c.s==='R'?'right':'left')+'-hand drive</div>'+bar(q,'mini')+'<div class="crow"><span class="cp" data-usd="'+q.total+'" data-cur="'+cur+'">'+fmt(q.total,cur)+'</span>'+(q.st==='warn'?'<span class="badge warn">Extra steps</span>':'')+fitTxt(q,cur)+'</div></div><span class="peek">View photos</span></article>'}).join('');
     if(G){G.route(c.o,S.dest);lastTop=c.o}
   }
   if(anim!==false)document.querySelectorAll('.big[data-usd],.cp').forEach(countUp);
@@ -117,6 +117,7 @@ grid.addEventListener('keydown',e=>{const cc=e.target.closest('.cc');if(cc&&e.ke
 function run(fromText){
   if(fromText){const r=parse($('q').value,S.dest);Object.assign(S,{fuel:'any',body:'any',cond:'any',seats:0,from:''},r);if(!('bud' in r))S.bud=0;try{localStorage.setItem('landed-q',$('q').value)}catch(_){}}
   setCtl();readout();render();if(G){G.select(S.dest);G.focus(S.dest)}
+  dispatchEvent(new Event('landed:change'))
 }
 $('askForm').addEventListener('submit',e=>{e.preventDefault();run(true)});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run(true)}});
@@ -126,7 +127,7 @@ const ROUTES=[
 ['Japan','UK','Alphard, Land Cruiser and other JDM icons','7 seats from japan to london, under £90k','#ff2e88','alp'],
 ['Korea','UAE','Left-hand electric SUVs for Dubai','electric SUV, 7 seats, Dubai, under AED 300k','#c6ff00','ev9'],
 ['Thailand','India','Fortuner and Hilux, right-hand drive','diesel, 7 seater, Bengaluru, under 1.5 crore','#a855ff','for'],
-['Japan','USA','25-year-old classics, now legal','classic from japan to texas under $120k','#ffb000','sup'],
+['Germany','UK','German SUVs and sports cars','petrol from germany to london under £130k','#ffb000','911'],
 ['Thailand','Australia','Utes at 0% duty under the trade deal','diesel pickup to sydney under A$60k','#39ff9f','hil'],
 ['USA','Canada','Muscle cars and SUVs, North American spec','petrol from usa to toronto under CA$90k','#ff5cf0','mus'],
 ['Anywhere','Germany','EVs from Korea, China and the USA','electric car to berlin under €60k','#4d8bff','sea']];
@@ -154,45 +155,47 @@ function openCar(id,f){
   det.hidden=false;requestAnimationFrame(()=>det.classList.add('open'));document.body.style.overflow='hidden';G&&G.pause(true);tip.classList.remove('on');
   $('dName').textContent=car.n;const q0=quote(car,S.dest);
   $('dSub').textContent=O[car.o].n+' to '+D[S.dest].n+' · '+(q0.st==='no'?'can’t be imported':q0.st==='warn'?'allowed, extra steps':'clear to import');
-  if(window.C3D&&C3D.ok&&!V){try{V=new C3D.Viewer($('dcv'),$('dims'))}catch(e){V=null}}
-  if(V){V.set(car,to3d(car,cfg),true);sizeV();V.start()}else{$('dstage').insertAdjacentHTML('beforeend','<div id="flat" style="position:absolute;inset:10% 40% 30% 5%;display:grid;place-items:center">'+svgCar(car,PAINTS[cfg.paint][1]||car.col)+'</div>')}
+  const ph=PH[car.id],gal=ph&&typeof ph==='object'?(ph.gallery&&ph.gallery.length?ph.gallery:[ph]):[];
+  const host=$('dgal');host.className='';host.innerHTML='';
+  if(gal.length){V=Gallery(host,gal,{name:car.n,onChange:k=>{const b=[...$('dots').children];b.forEach((x,j)=>x.classList.toggle('on',j===k))}});$('dots').innerHTML=gal.map((g,i)=>'<button type="button" aria-label="Photo '+(i+1)+'" data-c="'+i+'"></button>').join('')}
+  else{V=null;host.innerHTML='<div class="nophoto big"><span>'+esc(car.n)+'</span><small>Real photos coming soon</small></div>';$('dots').innerHTML=''}
+  document.querySelector('.dtrack').style.height=(Math.max(1,gal.length)*55+100)+'vh';
   dsc.scrollTop=0;chapI=-1;onScroll();panel();price();$('dBack').focus();
 }
-function closeCar(){det.classList.remove('open');setTimeout(()=>{det.hidden=true;V&&V.stop();const f=$('flat');f&&f.remove()},300);document.body.style.overflow='';G&&G.pause(false)}
+function closeCar(){det.classList.remove('open');setTimeout(()=>{det.hidden=true},300);document.body.style.overflow='';G&&G.pause(false)}
 $('dBack').onclick=closeCar;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('drawer').classList.contains('open'))closeDrawer();else if(!det.hidden)closeCar()}
-  if(!det.hidden&&V&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input'))V.nudge(e.key==='ArrowLeft'?-.06:.06)});
-function sizeV(){if(!V)return;const st=$('dstage'),cu=$('cust'),W=st.clientWidth,H=st.clientHeight,wide=innerWidth>900;V.size(W,H,wide?cu.offsetWidth/2+10:0,wide?0:cu.offsetHeight*.42)}
-addEventListener('resize',()=>{if(!det.hidden)sizeV()});
+  if(!det.hidden&&V&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!e.target.closest('input'))V.set(V.index+(e.key==='ArrowLeft'?-1:1))});
+function sizeV(){}
 $('ctog').onclick=()=>{const c=$('cust');c.classList.toggle('min');$('ctog').textContent=c.classList.contains('min')?'Show':'Hide';setTimeout(sizeV,380)};
 function onScroll(){const p=dsc.scrollTop/Math.max(1,dsc.scrollHeight-dsc.clientHeight);V&&V.progress(p);
   $('ringP').style.strokeDashoffset=(119.4*(1-p)).toFixed(1);$('hint').style.opacity=p>.02?0:1;
   let i=0;CH.forEach((c,j)=>{if(p>=c[0]-.06)i=j});
+  if(V){$('chap').innerHTML='';return}
   if(i!==chapI){chapI=i;const ch=$('chap');ch.innerHTML='<div class="k">'+(i+1)+' of '+CH.length+'</div><h3>'+CH[i][1]+'</h3><p>'+CH[i][2]+'</p>';ch.classList.remove('swap');void ch.offsetWidth;ch.classList.add('swap');
     for(const [j,b] of [...$('dots').children].entries())b.classList.toggle('on',j===i)}}
 dsc.addEventListener('scroll',onScroll,{passive:true});
 $('dots').innerHTML=CH.map((c,i)=>'<button type="button" aria-label="'+c[1]+'" data-c="'+i+'"></button>').join('');
-$('dots').onclick=e=>{const b=e.target.closest('button');if(b)dsc.scrollTo({top:CH[b.dataset.c][0]*(dsc.scrollHeight-dsc.clientHeight)+2,behavior:RM?'auto':'smooth'})};
+$('dots').onclick=e=>{const b=e.target.closest('button');if(b&&V)dsc.scrollTo({top:(+b.dataset.c+.5)/V.count*(dsc.scrollHeight-dsc.clientHeight),behavior:RM?'auto':'smooth'})};
 // drag to turn
-{let d=null;const cv=$('dcv');cv.addEventListener('pointerdown',e=>{d=e.clientX;cv.setPointerCapture(e.pointerId)});cv.addEventListener('pointermove',e=>{if(d!==null&&V){V.nudge((e.clientX-d)*.0025);d=e.clientX}});cv.addEventListener('pointerup',()=>{d=null})}
+
 
 function panel(){
   const c=car,cur=D[S.dest].cur,pr=v=>v?'+'+fmt(v,cur):'Included';
   const seg=(key,opts)=>'<div class="seg">'+opts.map(o=>'<button type="button" data-k="'+key+'" data-v="'+o[0]+'" aria-pressed="'+(String(cfg[key])===String(o[0]))+'">'+o[1]+'<small>'+o[2]+'</small></button>').join('')+'</div>';
-  const ph=PH[c.id];$('cscroll').innerHTML=(psrc(ph)?'<figure class="rph"><img src="'+esc(psrc(ph))+'" alt="'+esc(c.n)+'">'+(typeof ph==='object'?'<figcaption>Real car · '+cred(c)+'</figcaption>':'')+'</figure>':'')+'<h4>Paint <span>'+PAINTS[cfg.paint][0]+'</span></h4><div class="sws">'+PAINTS.map((p,i)=>'<button type="button" class="sw" data-k="paint" data-v="'+i+'" style="--c:'+(p[1]||c.col)+'" aria-label="'+p[0]+' '+pr(p[2])+'" title="'+p[0]+' · '+pr(p[2])+'" aria-pressed="'+(cfg.paint===i)+'"></button>').join('')+'</div>'
+  $('cscroll').innerHTML='<h4>Paint <span>'+PAINTS[cfg.paint][0]+'</span></h4><p class="note" style="margin:-4px 0 8px">Photos show the factory colour. Your choice is priced in.</p><div class="sws">'+PAINTS.map((p,i)=>'<button type="button" class="sw" data-k="paint" data-v="'+i+'" style="--c:'+(p[1]||c.col)+'" aria-label="'+p[0]+' '+pr(p[2])+'" title="'+p[0]+' · '+pr(p[2])+'" aria-pressed="'+(cfg.paint===i)+'"></button>').join('')+'</div>'
   +'<h4>Finish</h4>'+seg('finish',[['gloss','Gloss',pr(0)],['matte','Matte',pr(2500)]])
   +'<h4>Wheels</h4>'+seg('wheel',WHEELS.map(w=>[w[0],w[1],w[0]===defWheel(c)?'Standard':pr(w[2])]))
   +'<h4>Rim colour <span>'+RIMS[cfg.rim][0]+'</span></h4><div class="sws">'+RIMS.map((r,i)=>'<button type="button" class="sw" data-k="rim" data-v="'+i+'" style="--c:'+r[1]+'" aria-label="'+r[0]+'" title="'+r[0]+' · '+pr(r[2])+'" aria-pressed="'+(cfg.rim===i)+'"></button>').join('')+'</div>'
   +'<h4>Roof</h4>'+seg('roof',[['body','Body colour',pr(0)],['black','Black',pr(600)]])
   +'<h4>Glass</h4>'+seg('tint',[['light','Clear',pr(0)],['dark','Dark tint',pr(250)]])
-  +'<h4>Underglow</h4><div class="seg">'+GLOWS.map(g=>'<button type="button" data-k="glow" data-v="'+g[0]+'" aria-pressed="'+(cfg.glow===g[0])+'">'+(g[2]?'<span class="gdot" style="--c:'+g[2]+'"></span>':'')+g[1]+'<small>'+(g[3]?'+'+fmt(g[3],cur):'Included')+'</small></button>').join('')+'</div>'
   +'<h4>Extras</h4>'+EXTRAS.filter(x=>x[3](c.k)).map(x=>'<label class="tog"><span>'+x[1]+'<small>+'+fmt(x[2],cur)+'</small></span><input type="checkbox" data-k="'+x[0]+'"'+(cfg[x[0]]?' checked':'')+'></label>').join('')
   +'<h4>Number plate <span>Free</span></h4><input class="plate" id="plate" maxlength="8" value="'+esc(cfg.plate)+'" aria-label="Number plate text">';
 }
 $('cscroll').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;cfg[k]=(k==='paint'||k==='rim')?+b.dataset.v:b.dataset.v;apply(true)});
 $('cscroll').addEventListener('change',e=>{if(e.target.type==='checkbox'){cfg[e.target.dataset.k]=e.target.checked;apply(true)}});
 let pt=null;$('cscroll').addEventListener('input',e=>{if(e.target.id==='plate'){cfg.plate=e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'');clearTimeout(pt);pt=setTimeout(()=>apply(false),250)}});
-function apply(redraw){if(V)V.set(car,to3d(car,cfg),false);else{const f=$('flat');if(f)f.innerHTML=svgCar(car,PAINTS[cfg.paint][1]||car.col)}if(redraw){const y=$('cscroll').scrollTop;panel();$('cscroll').scrollTop=y}price()}
+function apply(redraw){if(redraw){const y=$('cscroll').scrollTop;panel();$('cscroll').scrollTop=y}price()}
 function price(){
   const cur=D[S.dest].cur,ex=cost(car,cfg),q=quote(car,S.dest,ex),q0=quote(car,S.dest,0);
   $('cDest').textContent='Landed in '+D[S.dest].n;$('cDays').textContent='about '+q.days+' days';
@@ -209,7 +212,7 @@ function gCount(b){$('gCount').textContent=GA.length;if(b){const x=$('gOpen');x.
 function addG(id,f){const c=byId(id);GA.unshift({id,cfg:JSON.parse(JSON.stringify(f)),dest:S.dest,total:quote(c,S.dest,cost(c,f)).total});GA=GA.slice(0,24);persist();gCount(true)}
 function toggleFav(id,btn){if(inG(id)){GA=GA.filter(g=>g.id!==id);btn.classList.remove('on')}else{addG(id,defCfg(byId(id)));btn.classList.add('on')}persist();gCount(true)}
 $('cSave').onclick=()=>{if(!inG(car.id,cfg))addG(car.id,cfg);price()};
-function drawG(){$('gList').innerHTML=GA.length?GA.map((g,i)=>{const c=byId(g.id),p=PAINTS[g.cfg.paint];return '<div class="gi">'+svgCar(c,p[1]||c.col)+'<div><div class="nm">'+esc(c.n)+'</div><div class="sm">'+p[0]+' · to '+D[g.dest].n+'</div><div style="font-weight:800">'+fmt(g.total,D[g.dest].cur)+'</div></div><div style="display:grid;gap:6px"><button class="btn" style="min-height:36px;padding:0 10px" type="button" data-go="'+i+'">Open</button><button class="x" type="button" data-rm="'+i+'" aria-label="Remove">✕</button></div></div>'}).join(''):'<div class="empty"><h3>Empty garage</h3><p>Tap the heart on a car, or save a build from the showroom.</p></div>'}
+function drawG(){$('gList').innerHTML=GA.length?GA.map((g,i)=>{const c=byId(g.id),p=PAINTS[g.cfg.paint];return '<div class="gi">'+(psrc(PH[c.id])?'<img src="'+esc(psrc(PH[c.id]))+'" alt="">':'<div class="nophoto"><small>No photo</small></div>')+'<div><div class="nm">'+esc(c.n)+'</div><div class="sm">'+p[0]+' · to '+D[g.dest].n+'</div><div style="font-weight:800">'+fmt(g.total,D[g.dest].cur)+'</div></div><div style="display:grid;gap:6px"><button class="btn" style="min-height:36px;padding:0 10px" type="button" data-go="'+i+'">Open</button><button class="x" type="button" data-rm="'+i+'" aria-label="Remove">✕</button></div></div>'}).join(''):'<div class="empty"><h3>Empty garage</h3><p>Tap the heart on a car, or save a build from the showroom.</p></div>'}
 const openDrawer=()=>{drawG();$('drawer').classList.add('open')},closeDrawer=()=>$('drawer').classList.remove('open');
 $('gOpen').onclick=openDrawer;$('gClose').onclick=closeDrawer;$('dSh').onclick=closeDrawer;
 $('gList').onclick=e=>{const o=e.target.closest('[data-go]'),r=e.target.closest('[data-rm]');
@@ -233,6 +236,5 @@ gCount();
 let saved='';try{saved=localStorage.getItem('landed-q')||''}catch(_){}
 $('q').value=saved||'Family of 7, hill roads, under 1.5 crore, delivered to Bengaluru';
 run(true);
-if(window.C3D&&C3D.ok){const order=[...results().ok.map(q=>q.c),...CARS].filter((c,i,a)=>a.indexOf(c)===i);
-  C3D.thumbs(order,(id,url)=>{IMG[id]=url;if(psrc(PH[id]))return;document.querySelectorAll('[data-img="'+id+'"]').forEach(el=>{el.innerHTML='<img src="'+url+'" alt="'+esc(byId(id).n)+'">'})})}
+
 }

@@ -84,7 +84,7 @@ class CatalogTest(TmpData):
     def test_run_writes_files(self):
         with mock.patch.object(catalog, "get_json", return_value=SPARQL):
             res = catalog.run()
-        self.assertEqual(res, {"brands": 3, "models": 6, "with_photo": 4})
+        self.assertEqual((res["brands"], res["models"], res["with_photo"]), (3, 6, 4))
         idx = json.loads((self.data / "catalog" / "index.json").read_text())
         self.assertEqual(idx[0]["slug"], "toyota")
         self.assertTrue((self.data / "catalog" / "tata.json").exists())
@@ -105,23 +105,60 @@ class PhotoTest(TmpData):
 
     def test_search_prefers_exterior_landscape(self):
         resp = {"query": {"pages": [page("LC300 interior.jpg", "CC BY 4.0"), page("LC300 portrait.jpg", "CC BY 4.0", w=2000, h=3000),
+                                    page("LC300 rear.jpg", "CC BY 4.0"), page("LC300 small front.jpg", "CC BY 4.0", w=800, h=500),
                                     page("LC300 front 2022.jpg", "CC BY-SA 4.0")]}}
         with mock.patch.object(photos, "get_json", return_value=resp):
             p = photos.search(None, "LC300")
         self.assertEqual(p["file"], "LC300 front 2022.jpg")
 
+    def test_gallery_one_per_angle_front_first(self):
+        c = [photos.to_photo(page(n, "CC BY 4.0")) for n in
+             ["X rear.jpg", "X interior.jpg", "X side view.jpg", "X front IAA.jpg", "X front 2.jpg", "X engine.jpg", "X toy.jpg"]]
+        g = photos.pick_gallery(c)
+        self.assertEqual(g[0]["file"], "X front IAA.jpg")
+        self.assertEqual([x["angle"] for x in g], ["front", "front", "side", "rear", "interior"])
+        self.assertNotIn("X engine.jpg", [x["file"] for x in g])
+
     def test_catalogue_cache_and_merge(self):
         (self.data / "catalog").mkdir()
-        common.write_json(self.data / "catalog" / "toyota.json", [{"id": "Q1", "model": "LC", "image": "A.jpg"}, {"id": "Q2", "model": "S", "image": "B.jpg"}])
-        resp = {"query": {"pages": [page("A.jpg", "CC BY-SA 4.0"), page("B.jpg", "CC BY-NC 2.0")]}}
+        common.write_json(self.data / "catalog" / "toyota.json", [{"id": "Q1", "model": "LC", "image": "A front.jpg"},
+                                                                {"id": "Q2", "model": "S", "image": "B.jpg"},
+                                                                {"id": "Q3", "model": "R", "image": "C rear.jpg"}])
+        resp = {"query": {"pages": [page("A front.jpg", "CC BY-SA 4.0"), page("B.jpg", "CC BY-NC 2.0"), page("C rear.jpg", "CC BY 4.0")]}}
         with mock.patch.object(photos, "get_json", return_value=resp) as g, mock.patch.object(photos.time, "sleep"):
-            n, total = photos.catalogue_photos(None)
-            self.assertEqual((n, total), (2, 1))
-            photos.catalogue_photos(None)          # second run: everything cached, no new request
+            n, shown = photos.catalogue_photos(None)
+            self.assertEqual((n, shown), (3, 1))           # NC licence and rear view are hidden
+            photos.catalogue_photos(None)                  # second run: everything cached, no new request
             self.assertEqual(g.call_count, 1)
         models = json.loads((self.data / "catalog" / "toyota.json").read_text())
         self.assertEqual(models[0]["photo"]["license"], "CC BY-SA 4.0")
         self.assertIsNone(models[1]["photo"])
+        self.assertIsNone(models[2]["photo"])
+
+    def test_galleries_written_and_flagged(self):
+        (self.data / "catalog").mkdir()
+        common.write_json(self.data / "catalog" / "kia.json", [{"id": "Q9", "model": "EV9", "cat": "Kia EV9", "recent": True},
+                                                             {"id": "Q8", "model": "Old", "cat": None}])
+        resp = {"query": {"pages": [page("EV9 front.jpg", "CC BY 4.0"), page("EV9 rear.jpg", "CC BY 4.0")]}}
+        with mock.patch.object(photos, "get_json", return_value=resp), mock.patch.object(photos.time, "sleep"):
+            made, total = photos.catalogue_galleries(None)
+        self.assertEqual((made, total), (1, 1))
+        self.assertEqual(len(json.loads((self.data / "g" / "Q9.json").read_text())), 2)
+        self.assertTrue(json.loads((self.data / "catalog" / "kia.json").read_text())[0]["g"])
+
+
+class PriceTest(unittest.TestCase):
+    def test_recent_prices_converted(self):
+        makes = catalog.parse(SPARQL["results"]["bindings"])
+        b = lambda q, amt, unit, date=None, cat=None: {k: {"value": v} for k, v in {
+            "model": f"http://www.wikidata.org/entity/{q}", "amt": amt, "unit": f"http://www.wikidata.org/entity/{unit}",
+            "date": date and date + "-01-01T00:00:00Z", "cat": cat}.items() if v}
+        catalog.apply_extra(makes, [b("Q1", "+8000000", "Q8146", "2024", "Toyota Land Cruiser 300"),
+                                    b("Q1", "+50000", "Q4917", "2019"),
+                                    b("Q2", "+40000", "Q4917", "1995")])     # old price ignored
+        lc = makes["toyota"]["models"]["Q1"]
+        self.assertEqual((lc["price"]["currency"], lc["price"]["usd"], lc["cat"]), ("JPY", 52000, "Toyota Land Cruiser 300"))
+        self.assertNotIn("price", makes["toyota"]["models"]["Q2"])
 
 
 class ListingTest(TmpData):

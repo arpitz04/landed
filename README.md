@@ -1,6 +1,6 @@
 # LANDED: any car, any country, one honest price
 
-A concept site for buying a car from abroad. Describe the drive in one line, spin the globe to pick your country, and see each car's **landed price**: car, shipping, import duty and tax. Includes a 3D showroom, customiser and a daily-refreshed catalogue of every car brand and model.
+A new-car explorer. Browse every brand and model, see what your budget buys, and look at each car from every angle in real photos. It also shows the **landed price** of importing a car: car, shipping, import duty and tax.
 
 **Free to run:** GitHub Actions fetches the data every day, and GitHub Pages hosts the site plus the data as a read-only JSON API. No servers to pay for.
 
@@ -10,8 +10,11 @@ A concept site for buying a car from abroad. Describe the drive in one line, spi
 GitHub Actions (daily, 02:10 IST)
   ├─ tests            python -m unittest tests.test_pipelines
   ├─ catalog          Wikidata SPARQL   → site/data/catalog/index.json + <brand>.json
-  ├─ photos           Wikimedia Commons → site/data/photos.json (listed cars)
-  │                                        photo credits merged into each brand file
+  ├─ photos           Wikimedia Commons → site/data/photos.json (listed cars, with galleries)
+  │                                        best-angle hero photo per model (rear, interior, detail,
+  │                                        damaged, toy and race shots are rejected)
+  │                                        site/data/g/<QID>.json: up to 8 angles per model
+  │                                        site/data/priced.json: every priced model, for the budget view
   ├─ listings         MarketCheck (only if MARKETCHECK_API_KEY is set) → site/data/listings.json
   ├─ commit site/data back to the repo (history of every refresh)
   └─ deploy site/ to GitHub Pages

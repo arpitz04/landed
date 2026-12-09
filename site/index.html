@@ -59,7 +59,7 @@ p{margin:0}button,select,input,textarea{font:inherit;color:inherit}button{cursor
 </style>
 <header class="nav"><div class="wrap">
   <a class="logo" href="#find" data-scr><i></i>LANDED</a>
-  <nav><a href="#find" data-scr>Find</a><a href="#cars" data-scr>Cars</a><a href="#brands" data-scr>Brands</a><a href="#how" data-scr>How it works</a><a href="#routes" data-scr>Routes</a><a href="#rules" data-scr>Rules</a></nav>
+  <nav><a href="#find" data-scr>Find</a><a href="#brands" data-scr>Explore</a><a href="#cars" data-scr>Import</a><a href="#how" data-scr>How it works</a><a href="#routes" data-scr>Routes</a><a href="#rules" data-scr>Rules</a></nav>
   <button class="gbtn mag" id="gOpen" type="button">Garage <b id="gCount">0</b></button>
 </div></header>
 
@@ -164,7 +164,7 @@ p{margin:0}button,select,input,textarea{font:inherit;color:inherit}button{cursor
 @media(max-width:700px){.fbar{top:0;position:relative}.bud{margin-left:0;width:100%}.bud input[type=range]{flex:1;width:auto}}
 </style>
 <div class="fbar"><div class="wrap">
-  <div class="pill"><select id="cond" aria-label="Condition"><option value="any">New or used</option><option value="new">New</option><option value="used">Used</option></select></div>
+  <select id="cond" hidden aria-hidden="true"><option value="any">Any</option><option value="new">New</option><option value="used">Used</option></select>
   <div class="pill"><select id="fuel" aria-label="Fuel"><option value="any">Any fuel</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="ev">Electric</option></select></div>
   <div class="pill"><select id="body" aria-label="Body"><option value="any">Any body</option><option value="suv">SUV or 4x4</option><option value="pickup">Pickup</option><option value="mpv">MPV or van</option><option value="sedan">Sedan</option><option value="coupe">Sports or coupe</option><option value="hatch">Hatchback</option></select></div>
   <div class="pill"><select id="seats" aria-label="Seats"><option value="0">Any seats</option><option value="2">2+ seats</option><option value="4">4+ seats</option><option value="5">5+ seats</option><option value="7">7+ seats</option><option value="8">8+ seats</option></select></div>
@@ -282,15 +282,66 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 </style>
 
 <style>
+.nophoto{width:100%;height:100%;min-height:160px;display:grid;place-content:center;gap:4px;text-align:center;padding:16px;background:radial-gradient(60% 50% at 50% 60%,rgba(0,229,255,.12),transparent),#070915;color:#cfd6f5}
+.nophoto span{font:800 18px/1.2 Unbounded,sans-serif}
+.nophoto small{color:var(--mut)}
+.nophoto.big{position:absolute;inset:0}
+.nophoto.big span{font-size:clamp(24px,3vw,40px)}
+#dgal{position:absolute;inset:0;right:calc(min(400px,34vw) + 24px)}
+@media(max-width:900px){#dgal{right:0;bottom:calc(48vh + 8px);top:70px}}
+.gv{display:flex;flex-direction:column;gap:10px;padding:76px max(3vw,16px) 18px}
+.gv-st{position:relative;flex:1;min-height:200px;border-radius:22px;overflow:hidden;background:#05060c;cursor:grab;touch-action:pan-y;box-shadow:0 0 0 1px var(--line),0 30px 80px -30px rgba(0,229,255,.35)}
+.gv-st.drag{cursor:grabbing}
+.gv-st img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.03);transition:opacity .45s ease,transform .8s cubic-bezier(.2,.8,.2,1);user-select:none;-webkit-user-drag:none}
+.gv-st img.on{opacity:1;transform:none}
+.gv-st:hover img.on{transform:scale(1.02)}
+.gv-a{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:46px;height:46px;border-radius:50%;border:1px solid rgba(0,229,255,.5);background:rgba(4,5,10,.6);color:#fff;font-size:26px;line-height:1;transition:background .2s,box-shadow .2s,transform .2s}
+.gv-a:hover{background:var(--blue);color:#04050a;box-shadow:var(--gc);transform:translateY(-50%) scale(1.1)}
+.gv-p{left:12px}.gv-n{right:12px}
+.gv-tag{position:absolute;left:14px;top:14px;z-index:2;background:rgba(4,5,10,.7);border:1px solid rgba(198,255,0,.5);color:var(--yel);font-weight:800;font-size:13px;border-radius:99px;padding:4px 12px}
+.gv-cr{left:14px;bottom:12px}
+.gv-th{display:flex;gap:8px;overflow-x:auto;padding:2px;scroll-snap-type:x mandatory}
+.gv-th button{flex:none;width:92px;aspect-ratio:16/10;border-radius:10px;overflow:hidden;padding:0;border:2px solid transparent;background:#05060c;opacity:.6;scroll-snap-align:center;transition:opacity .2s,border-color .2s,transform .2s}
+.gv-th button:hover{opacity:1;transform:translateY(-2px)}
+.gv-th button[aria-current=true]{opacity:1;border-color:var(--yel);box-shadow:var(--gl)}
+.gv-th img{width:100%;height:100%;object-fit:cover}
+.gi .nophoto{min-height:56px;width:96px;padding:4px;border-radius:8px}
+.gi img{border-radius:8px;aspect-ratio:16/10;object-fit:cover}
+.mv{position:fixed;inset:0;z-index:55;background:radial-gradient(60% 50% at 30% 70%,rgba(0,229,255,.12),transparent),#03040a;display:grid;grid-template-columns:minmax(0,1fr) min(380px,34vw);opacity:0;transition:opacity .3s}
+.mv.open{opacity:1}.mv[hidden]{display:none}
+.mv .gv{padding:76px 12px 18px max(3vw,16px);height:100vh;height:100svh}
+.mvp{padding:76px 18px 18px;overflow-y:auto;border-left:1px solid var(--line);background:rgba(7,9,20,.85)}
+.mvp h3{font-size:clamp(24px,2.6vw,34px);margin:6px 0 4px}
+.mvp .k{color:var(--cor);font-weight:800;font-size:13px}
+.mvp dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin:18px 0;font-size:15px}
+.mvp dt{color:var(--mut)}.mvp dd{margin:0;font-weight:600}
+.mvp .big{font-size:clamp(30px,3vw,42px)}
+.mv .mvb{position:fixed;left:max(3vw,16px);top:16px;z-index:56;width:auto;height:auto}
+.xchips[hidden],.xbar[hidden]{display:none!important}
+@media(max-width:900px){.mv{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh auto;overflow-y:auto}.mv .gv{height:62vh;padding:70px 12px 10px}.mvp{padding:16px;border-left:0;border-top:1px solid var(--line)}}
+.xtabs{display:flex;gap:6px;flex-wrap:wrap}
+.xtabs button{border:1px solid var(--line);background:var(--card);color:#cfd6f5;border-radius:12px;padding:0 16px;min-height:44px;font-weight:700;transition:all .2s}
+.xtabs button:hover{border-color:var(--blue);box-shadow:var(--gc)}
+.xtabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#04050a;box-shadow:var(--gc)}
+.xtog{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfd6f5;cursor:pointer}
+.xtog input{width:20px;height:20px;accent-color:var(--blue)}
+.xm{cursor:pointer}
+.xm .xp{font:800 16px/1 Unbounded,sans-serif;color:var(--yel);margin-top:6px;white-space:nowrap}
+.xm .xg{position:absolute;right:10px;top:10px;z-index:2;background:rgba(4,5,10,.75);border:1px solid rgba(0,229,255,.5);color:var(--blue);border-radius:99px;font-size:12px;font-weight:700;padding:2px 9px}
+.xm:hover .xi::after{content:"View photos";position:absolute;right:10px;bottom:10px;background:var(--blue);color:#04050a;font-weight:800;font-size:12px;border-radius:99px;padding:5px 11px;box-shadow:var(--gc)}
+</style>
+<style>
 .cred{position:absolute;left:10px;bottom:8px;z-index:3;max-width:calc(100% - 20px);font-size:11px;line-height:1.3;color:#dfe5ff;background:rgba(4,5,10,.72);border-radius:6px;padding:2px 7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,box-shadow .2s}
 .cred:hover{color:var(--blue);box-shadow:var(--gc)}
+span.cred{pointer-events:none}
+.det .dots{display:none}
 .rph{margin:0 0 14px;border-radius:14px;overflow:hidden;position:relative;border:1px solid var(--line)}
 .rph img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
 .rph figcaption{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#dfe5ff;background:linear-gradient(0deg,rgba(4,5,10,.85),transparent);padding:16px 8px 6px}
 .rph figcaption .cred{position:static;background:none;padding:0}
 .xbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
-.xbar input{flex:1 1 220px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:#fff;padding:0 16px;font-size:16px;transition:border-color .2s,box-shadow .2s}
-.xbar input:hover,.xbar input:focus{border-color:var(--blue);box-shadow:var(--gc);outline:0}
+.xbar input[type=search]{flex:1 1 220px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:#fff;padding:0 16px;font-size:16px;transition:border-color .2s,box-shadow .2s}
+.xbar input[type=search]:hover,.xbar input[type=search]:focus{border-color:var(--blue);box-shadow:var(--gc);outline:0}
 .xchips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
 .xchips button{border:1px solid var(--line);background:var(--card);color:#cfd6f5;border-radius:99px;padding:0 12px;min-height:36px;font-size:14px;font-weight:600;transition:all .2s}
 .xchips button small{margin-left:6px;color:var(--mut);font-weight:500}
@@ -316,11 +367,14 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 </style>
 <section class="band" id="brands">
   <div class="wrap">
-    <div class="rhead"><h2 data-scr>Every brand. Every model.</h2><p class="note" id="xCount"></p></div>
-    <p style="max-width:48em;color:#aeb6da">The full world catalogue, refreshed every day from Wikidata, with free-licence photos from Wikimedia Commons. Pick a brand.</p>
+    <div class="rhead"><h2 data-scr>Every new car, every brand.</h2><p class="note" id="xCount"></p></div>
+    <p style="max-width:52em;color:#aeb6da">Explore what your budget buys across all brands, or browse brand by brand. Click any car to see it from every angle in real photos.</p>
+    <div class="xbar"><div class="xtabs" id="xTabs"><button type="button" data-m="budget">By budget</button><button type="button" data-m="brand">By brand</button></div>
+      <label class="xtog"><input type="checkbox" id="xNew" checked> Current models only</label>
+      <label class="xtog"><input type="checkbox" id="xPhoto" checked> Only cars with a professional-angle photo</label></div>
     <div class="xbar"><input id="xQ" type="search" placeholder="Search a brand, e.g. Tata, BYD, Lamborghini" aria-label="Search brands"></div>
     <div class="xchips" id="xChips"></div>
-    <p class="note" id="xHead" style="margin-bottom:10px"></p>
+    <p class="note" id="xHead" style="margin:10px 0"></p>
     <div class="xgrid" id="xGrid"></div>
     <div style="text-align:center;margin-top:18px"><button class="btn mag" id="xMore" type="button" hidden>Show more</button></div>
   </div>
@@ -406,7 +460,7 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 </style>
 <footer class="band foot"><div class="wrap">
   <div><a class="logo" href="#find" data-scr><i></i>LANDED</a><p style="margin-top:8px">The car, landed. Any car, any country, one honest price.</p><p class="note" id="dataStatus" style="margin-top:6px"></p></div>
-  <p>A product concept. Listings, prices, extras prices and the 2% service fee are samples; cars without a photo are drawn as simple 3D models. Catalogue data from Wikidata (CC0); photos from Wikimedia Commons under the licence shown on each one. Duty and tax figures are simplified estimates from public sources, not customs advice.</p>
+  <p>A product concept. Listings, prices, extras prices and the 2% service fee are samples; all cars shown are new models. Catalogue data from Wikidata (CC0); photos from Wikimedia Commons under the licence shown on each one. Duty and tax figures are simplified estimates from public sources, not customs advice.</p>
 </div></footer>
 
 <style>
@@ -478,9 +532,9 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 </style>
 <div class="det" id="det" hidden role="dialog" aria-modal="true" aria-label="Car showroom">
   <div class="dsc" id="dsc"><div class="dtrack"><div class="dstage" id="dstage">
-    <canvas id="dcv"></canvas><svg class="dims" id="dims"></svg>
+    <div id="dgal"></div>
     <div class="chap" id="chap"></div>
-    <div class="hint" id="hint"><i></i>Scroll to spin, drag to turn</div>
+    <div class="hint" id="hint"><i></i>Scroll or drag to see every angle</div>
   </div></div></div>
   <div class="dbar"><button class="back mag" id="dBack" type="button">Back</button><div><div class="dname" id="dName"></div><div class="dsub" id="dSub"></div></div></div>
   <div class="dots" id="dots"></div>
@@ -508,6 +562,8 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 .stamp small{display:block;font:700 14px Inter,sans-serif;color:#fff;margin-top:8px;letter-spacing:0;text-shadow:none}
 @keyframes stamp{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}15%{transform:translate(-50%,-50%) rotate(-10deg) scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
 </style>
+<div class="mv" id="mv" hidden role="dialog" aria-modal="true" aria-label="Car photos"><button class="back mvb" id="mvBack" type="button">Back</button><div id="mvGal"></div><aside class="mvp" id="mvPanel"></aside></div>
+
 <div class="drawer" id="drawer"><div class="sh" id="dSh"></div><div class="pn" role="dialog" aria-label="Your garage">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:26px" class="neon">Your garage</h2><button class="x" id="gClose" type="button" aria-label="Close">✕</button></div>
   <p class="note">Builds you saved, with their landed price. Kept in this browser only.</p>
@@ -520,7 +576,7 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 <script src="photos.js"></script>
 <script src="cars.js"></script>
 <script src="globe.js"></script>
-<script src="car3d.js"></script>
+<script src="viewer.js"></script>
 <script src="app.js"></script>
 <script src="explore.js"></script>
 <script src="effects.js"></script>

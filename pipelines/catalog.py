@@ -53,6 +53,57 @@ def brand_name(label):
     return ALIAS.get(out.lower(), out)
 
 
+# Prices and Commons categories come from a second, lighter query so a timeout there never blocks the catalogue.
+EXTRA = """
+SELECT ?model ?amt ?unit ?date ?cat WHERE {
+  VALUES ?cls { wd:Q3231690 wd:Q59773381 }
+  ?model wdt:P31 ?cls .
+  OPTIONAL { ?model p:P2284 ?ps . ?ps psv:P2284 ?pv . ?pv wikibase:quantityAmount ?amt ; wikibase:quantityUnit ?unit .
+             OPTIONAL { ?ps pq:P585 ?date . } }
+  OPTIONAL { ?model wdt:P373 ?cat . }
+  FILTER(BOUND(?amt) || BOUND(?cat))
+}
+"""
+# Currency item -> (code, approx USD per unit). Rough rates, for budget filtering only.
+CUR = {"Q4917": ("USD", 1), "Q4916": ("EUR", 1.16), "Q25224": ("GBP", 1.33), "Q8146": ("JPY", .0065), "Q80524": ("INR", .0111),
+       "Q1104069": ("CAD", .725), "Q259502": ("AUD", .66), "Q1472704": ("NZD", .59), "Q200294": ("AED", .272),
+       "Q39099": ("CNY", .14), "Q202040": ("KRW", .00072), "Q25344": ("CHF", 1.25), "Q122922": ("SEK", .105),
+       "Q173117": ("BRL", .18), "Q181907": ("ZAR", .055), "Q177882": ("THB", .029), "Q4730": ("MXN", .055),
+       "Q41044": ("RUB", .012), "Q172872": ("TRY", .025), "Q132643": ("NOK", .1), "Q25417": ("DKK", .155)}
+RECENT = 2018
+
+
+def apply_extra(makes, bindings):
+    """Attach the newest recent price (as USD) and the Commons category to each model."""
+    by = {}
+    for m in makes.values():
+        for q, x in m["models"].items():
+            by[q] = x
+    for b in bindings:
+        g = lambda k: b.get(k, {}).get("value")
+        x = by.get(g("model").rsplit("/", 1)[-1])
+        if not x:
+            continue
+        if g("cat") and not x.get("cat"):
+            x["cat"] = g("cat")
+        amt, unit = g("amt"), (g("unit") or "").rsplit("/", 1)[-1]
+        if not amt or unit not in CUR:
+            continue
+        try:
+            v = float(amt)
+        except ValueError:
+            continue
+        py = year(g("date"))
+        recent = (py or 0) >= RECENT or (py is None and (x.get("from") or 0) >= RECENT)
+        if v <= 0 or not recent:
+            continue
+        code, rate = CUR[unit]
+        cand = {"amount": v, "currency": code, "year": py, "usd": round(v * rate)}
+        old = x.get("price")
+        if not old or (cand["year"] or 0) > (old["year"] or 0):
+            x["price"] = cand
+
+
 def year(v):
     m = re.match(r"^-?(\d{4})", v or "")
     return int(m.group(1)) if m else None
@@ -109,9 +160,12 @@ def build(makes, min_models=1):
             s += "-2"
         used.add(s)
         models = sorted(m["models"].values(), key=lambda x: (-(x["from"] or 0), x["model"]))
+        for x in models:
+            x["recent"] = bool((x.get("from") or 0) >= RECENT or (x.get("to") or 0) >= 2025 or ((x.get("price") or {}).get("year") or 0) >= 2020)
         per_make[s] = models
         index.append({"make": m["make"], "slug": s, "country": m["country"],
-                      "models": len(models), "photos": sum(1 for x in models if x["image"])})
+                      "models": len(models), "photos": sum(1 for x in models if x["image"]),
+                      "priced": sum(1 for x in models if x.get("price")), "recent": sum(1 for x in models if x["recent"])})
     return index, per_make
 
 
@@ -119,6 +173,12 @@ def run():
     s = session()
     data = get_json(s, ENDPOINT, params={"query": QUERY, "format": "json"}, timeout=120)
     makes = parse(data["results"]["bindings"])
+    extra_ok = True
+    try:
+        ex = get_json(s, ENDPOINT, params={"query": EXTRA, "format": "json"}, timeout=120)
+        apply_extra(makes, ex["results"]["bindings"])
+    except Exception as e:  # prices are a bonus; never fail the catalogue for them
+        extra_ok = str(e)[:120]
     index, per_make = build(makes, min_models=2)
     out = DATA / "catalog"
     for f in out.glob("*.json"):
@@ -127,7 +187,8 @@ def run():
         write_json(out / f"{s_}.json", models)
     write_json(out / "index.json", index)
     return {"brands": len(index), "models": sum(i["models"] for i in index),
-            "with_photo": sum(i["photos"] for i in index)}
+            "with_photo": sum(i["photos"] for i in index), "priced": sum(i["priced"] for i in index),
+            "recent": sum(i["recent"] for i in index), "prices_query": extra_ok}
 
 
 if __name__ == "__main__":
