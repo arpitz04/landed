@@ -7,7 +7,8 @@ const LD=window.LD,S=window.LS||{dest:'IN',bud:0};
 let index=[],priced=null,list=[],shown=0,cur=null,mode='budget',byBrand={};const PAGE=48;
 const money=usd=>LD.fmt(usd,LD.D[S.dest].cur);
 const yrs=m=>m.from?(m.from+(m.to?'–'+m.to:m.from>=2018?'–now':'')):'';
-const official=m=>m.url||m.burl||'https://www.google.com/search?q='+encodeURIComponent((m.make||'')+' '+m.model+' official site');
+const lucky=(q,d)=>'https://duckduckgo.com/?q='+encodeURIComponent('!ducky '+q+(d?' site:'+d:' official site'));
+const official=m=>m.url||lucky((m.make||'')+' '+m.model.replace(/\s*\(.*?\)/g,''),m.dom);
 function card(m,i){const p=m.photo;
   return '<a class="xm nbord" href="'+esc(official(m))+'" target="_blank" rel="noopener" style="--i:'+i+'" aria-label="'+esc(m.model)+' official page (opens in a new tab)"><div class="xi">'+(p&&p.src?'<img src="'+esc(p.src)+'" alt="'+esc(m.model)+'" loading="lazy">':'<div class="nophoto"><small>No professional photo yet</small></div>')+'</div>'
   +'<div class="xb"><div class="xt">'+esc(m.model)+'</div><div class="xy">'+esc([m.make,yrs(m)].filter(Boolean).join(' · '))+'</div>'

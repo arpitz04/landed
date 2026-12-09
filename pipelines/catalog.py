@@ -7,6 +7,7 @@ Writes:
 import re
 import time
 from collections import defaultdict
+from urllib.parse import urlparse
 
 from .common import DATA, get_json, session, slug, write_json
 
@@ -223,14 +224,14 @@ def build(makes, min_models=1):
             continue
         for x in models:
             x["recent"] = True
-            if m.get("url"):
-                x["burl"] = m["url"]
+            if m.get("domain"):
+                x["dom"] = m["domain"]
         s = slug(m["make"])
         while s in used:
             s += "-2"
         used.add(s)
         per_make[s] = models
-        index.append({"make": m["make"], "slug": s, "country": m["country"], "url": m.get("url"),
+        index.append({"make": m["make"], "slug": s, "country": m["country"], "url": m.get("url"), "domain": m.get("domain"),
                       "models": len(models), "photos": sum(1 for x in models if x["image"]),
                       "priced": sum(1 for x in models if x.get("price")), "recent": sum(1 for x in models if x["recent"])})
     return index, per_make
@@ -251,10 +252,28 @@ def add_countries(s, makes):
         m["country"] = next((country[q] for q in sorted(m.get("qids", ())) if country.get(q)), None)
 
 
+
+BAD_HOST = re.compile(r"archive\.org|archive\.today|archive\.ph|webcitation|wikipedia|facebook|instagram|twitter|x\.com|youtube", re.I)
+
+
+def host(u):
+    return (urlparse(u).hostname or "").lower().removeprefix("www.")
+
+
+def usable(u):
+    return bool(u) and u.startswith("http") and not BAD_HOST.search(host(u))
+
+
 def best_url(urls):
-    """Prefer https and the shortest (usually the main page)."""
-    urls = [u for u in urls if u and u.startswith("http")]
-    return sorted(urls, key=lambda u: (not u.startswith("https"), len(u)))[0] if urls else None
+    """Pick the global site: a .com address beats a country site (bmw.com over bmw.vn), https beats http,
+    shorter beats longer; archived and social-media links are never used."""
+    def rank(u):
+        h = host(u)
+        tld = h.rsplit(".", 1)[-1]
+        country = len(tld) == 2 and not h.startswith(("global.", "worldwide."))
+        return (country, not h.endswith(".com"), not u.startswith("https"), h.count("."), len(u))
+    urls = [u for u in urls if usable(u)]
+    return sorted(urls, key=rank)[0] if urls else None
 
 
 def add_model_sites(makes, bindings):
@@ -280,6 +299,7 @@ def add_brand_sites(s, makes):
     n = 0
     for m in makes.values():
         m["url"] = best_url([u for q in sorted(m.get("qids", ())) for u in found.get(q, [])])
+        m["domain"] = host(m["url"]) if m["url"] else None
         n += bool(m["url"])
     return n
 

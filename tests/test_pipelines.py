@@ -93,6 +93,9 @@ class CatalogTest(TmpData):
         n = catalog.add_model_sites(makes, [site("Q1", "http://toyota.example/lc"), site("Q1", "https://toyota.example/lc300")])
         self.assertEqual((n, makes["toyota"]["models"]["Q1"]["url"]), (1, "https://toyota.example/lc300"))
         self.assertEqual(catalog.best_url(["ftp://x", "https://a.com/long/path", "https://a.com"]), "https://a.com")
+        self.assertEqual(catalog.best_url(["https://www.bmw.vn", "https://www.bmw.com", "https://www.bmw.de"]), "https://www.bmw.com")
+        self.assertIsNone(catalog.best_url(["https://web.archive.org/web/2018/https://www.bmw.com/m2.html"]))
+        self.assertEqual(catalog.best_url(["https://toyota.jp", "https://global.toyota"]), "https://global.toyota")
 
     def test_is_current(self):
         c = catalog.is_current

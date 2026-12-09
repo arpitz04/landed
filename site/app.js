@@ -113,7 +113,7 @@ document.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(
   if(e.target.closest('a'))return;const o=e.target.closest('[data-open]');if(o&&!e.target.closest('#copyTop'))officialPage(o.dataset.open)});
 grid.addEventListener('keydown',e=>{const cc=e.target.closest('.cc');if(cc&&e.key==='Enter')officialPage(cc.dataset.open)});
 const LINKS={};
-function officialPage(id){const c=byId(id),u=LINKS[id]||'https://www.google.com/search?q='+encodeURIComponent(c.n+' official site');const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function officialPage(id){const c=byId(id),u=LINKS[id]||'https://duckduckgo.com/?q='+encodeURIComponent('!ducky '+c.n+' official site');const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 
 /* ---------- search ---------- */
 function run(fromText){
