@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landed car finder</title>
+<meta name="claude:search" content="A neon-on-black concept website for buying a car from anywhere in the world. You describe what you need in one line or spin a glowing dotted 3D globe to pick your country, then get a shortlist of cars from eight countries with the full landed price after shipping, duty and tax. Opening a car shows a dark full-screen showroom where scrolling spins and zooms the car on a lit turntable, with a customizer for paint, wheels, roof, tint, underglow, extras and number plate, a saved garage and a reserve animation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE loud, nocturnal, a car launch at a night port
+   IDEA a neon-lit container terminal after dark: glowing sea lanes, a lit turntable
+   PICTURE the glowing globe in the hero; cars on neon-lit floors; the scroll turntable showroom
+   COLOUR fixed black night: cyan for routes and action, magenta for duty and origins, lime for the landed price
+   TYPE Unbounded (display) + Inter (text)
+   LAYOUT hero: ask left, globe right; phone: globe, title, ask. Cards in a grid; showroom full screen */
+:root{color-scheme:dark;--bg:#04050a;--ink:#eef3ff;--mut:#8a93b8;--line:#1b2142;--pan:#0a0d1c;--card:#090c19;--blue:#00e5ff;--yel:#c6ff00;--cor:#ff2e88;--vio:#a855ff;--ok:#39ff9f;--c-car:#e8ecff;--c-ext:#a855ff;--c-ship:#00e5ff;--c-duty:#ff2e88;--c-tax:#ffb000;--c-fee:#4a5174;--gc:0 0 22px rgba(0,229,255,.55);--gm:0 0 22px rgba(255,46,136,.55);--gl:0 0 22px rgba(198,255,0,.55)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}html{scroll-padding-top:150px;background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:Unbounded,"Arial Black",sans-serif;font-weight:800;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.6vw,42px)}
+p{margin:0}button,select,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px;box-shadow:var(--gc)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.note{font-size:13px;color:var(--mut)}
+.neon{color:var(--blue);text-shadow:0 0 12px rgba(0,229,255,.7),0 0 34px rgba(0,229,255,.35)}
+.rip{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.45);pointer-events:none;animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.cur,.curR{position:fixed;left:0;top:0;transform:translate(-200px,-200px);pointer-events:none;z-index:200;border-radius:50%;mix-blend-mode:screen}
+.cur{width:8px;height:8px;margin:-4px 0 0 -4px;background:var(--blue);box-shadow:0 0 12px var(--blue),0 0 26px var(--blue)}
+.curR{width:36px;height:36px;margin:-18px 0 0 -18px;border:1.5px solid rgba(0,229,255,.6);transition:width .25s,height .25s,margin .25s,border-color .25s,background .25s}
+.curR.big{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:var(--cor);background:rgba(255,46,136,.08)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:30;background:rgba(4,5,10,.72);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.nav::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--blue),var(--cor),transparent);opacity:.7}
+.nav .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font:800 22px/1 Unbounded,sans-serif;color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px;letter-spacing:-.02em;transition:text-shadow .3s}
+.logo i{width:30px;height:20px;border-radius:4px;background:repeating-linear-gradient(90deg,#04050a 0 2px,transparent 2px 6px),var(--yel);display:block;box-shadow:var(--gl);transition:transform .4s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.logo:hover{text-shadow:0 0 14px var(--blue),0 0 30px var(--cor)}
+.logo:hover i{transform:rotate(-10deg) scale(1.15);box-shadow:0 0 30px var(--yel),0 0 60px rgba(198,255,0,.5)}
+.nav nav{display:flex;gap:2px;margin-left:auto;flex-wrap:wrap}
+.nav nav a{position:relative;color:#cfd6f5;text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:10px;transition:color .2s,text-shadow .2s,background .2s}
+.nav nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:3px;height:2px;background:var(--blue);box-shadow:var(--gc);transform:scaleX(0);transform-origin:left;transition:transform .3s cubic-bezier(.6,0,.2,1)}
+.nav nav a:hover{color:#fff;text-shadow:0 0 10px var(--blue);background:rgba(0,229,255,.06)}
+.nav nav a:hover::after{transform:scaleX(1)}
+.gbtn{position:relative;overflow:hidden;display:flex;align-items:center;gap:8px;background:transparent;color:var(--yel);border:1.5px solid var(--yel);border-radius:99px;padding:0 16px;min-height:40px;font-weight:700;box-shadow:inset 0 0 12px rgba(198,255,0,.15);transition:background .25s,color .25s,box-shadow .25s}
+.gbtn:hover{background:var(--yel);color:#04050a;box-shadow:var(--gl),0 0 50px rgba(198,255,0,.35)}
+.gbtn b{background:var(--yel);color:#04050a;border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;transition:background .25s,color .25s}
+.gbtn:hover b{background:#04050a;color:var(--yel)}
+.gbtn.bump{animation:bump .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes bump{40%{transform:scale(1.18)}}
+@media(max-width:700px){.nav nav{display:none}.gbtn{margin-left:auto}}
+</style>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="#find" data-scr><i></i>LANDED</a>
+  <nav><a href="#find" data-scr>Find</a><a href="#cars" data-scr>Cars</a><a href="#brands" data-scr>Brands</a><a href="#how" data-scr>How it works</a><a href="#routes" data-scr>Routes</a><a href="#rules" data-scr>Rules</a></nav>
+  <button class="gbtn mag" id="gOpen" type="button">Garage <b id="gCount">0</b></button>
+</div></header>
+
+<style>
+.hero{position:relative;overflow:hidden;padding-bottom:0;background:radial-gradient(700px 420px at var(--hx,75%) var(--hy,40%),rgba(0,229,255,.16),transparent 70%),radial-gradient(600px 400px at 15% 90%,rgba(255,46,136,.14),transparent 70%),var(--bg)}
+.grid3d{position:absolute;left:-50%;right:-50%;bottom:-10%;height:55%;background-image:linear-gradient(rgba(168,85,255,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(168,85,255,.45) 1px,transparent 1px);background-size:60px 60px;transform:perspective(500px) rotateX(70deg);transform-origin:50% 100%;animation:gridmove 3s linear infinite;mask-image:linear-gradient(0deg,#000 10%,transparent 80%);pointer-events:none}
+@keyframes gridmove{to{background-position:0 60px}}
+.hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,40px);align-items:center}
+.hero h1{font-size:clamp(34px,4.6vw,60px);color:#fff}
+.hl{background:linear-gradient(90deg,var(--blue),var(--cor),var(--yel),var(--blue));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(0,229,255,.45));animation:hue 6s linear infinite;white-space:nowrap}
+@keyframes hue{to{background-position:300% 0}}
+.lede{margin:16px 0 22px;font-size:17px;max-width:32em;color:#aeb6da}
+.ask{position:relative}
+.askbox{position:relative;border-radius:18px;padding:2px;background:linear-gradient(120deg,var(--blue),var(--vio),var(--cor));box-shadow:0 0 30px rgba(0,229,255,.25)}
+.askbox::before{content:"";position:absolute;inset:-2px;border-radius:20px;background:inherit;filter:blur(14px);opacity:.35;z-index:-1;transition:opacity .3s}
+.askbox:hover::before,.askbox:focus-within::before{opacity:.8}
+.ask textarea{display:block;width:100%;min-height:92px;border:0;border-radius:16px;padding:16px 18px;font-size:17px;background:#070914;color:#fff;resize:vertical}
+.ask textarea::placeholder{color:#5d668e}
+.ask textarea:focus{outline:0}
+.askrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.go{position:relative;overflow:hidden;background:var(--yel);color:#04050a;border:0;border-radius:14px;padding:0 26px;min-height:52px;font-weight:800;font-size:16px;box-shadow:var(--gl);transition:box-shadow .25s,transform .2s}
+.go:hover{box-shadow:0 0 30px var(--yel),0 0 70px rgba(198,255,0,.45)}
+.go::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:skewX(-20deg);animation:shine 3.2s 1s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.ghost{position:relative;overflow:hidden;background:transparent;border:1.5px solid var(--blue);color:var(--blue);border-radius:14px;padding:0 20px;min-height:52px;font-weight:700;box-shadow:inset 0 0 14px rgba(0,229,255,.15);transition:background .25s,color .25s,box-shadow .25s}
+.ghost:hover{background:var(--blue);color:#04050a;box-shadow:var(--gc),0 0 60px rgba(0,229,255,.35)}
+.read{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0;font-size:14px;align-items:center;min-height:30px;color:#aeb6da}
+.read b{font-weight:600;margin-right:2px}
+.chip{border:1px solid rgba(0,229,255,.4);color:#dff9ff;border-radius:99px;padding:4px 11px;white-space:nowrap;animation:pop .35s cubic-bezier(.3,1.7,.5,1) both;transition:all .2s}
+.chip:hover{background:rgba(0,229,255,.15);box-shadow:var(--gc);transform:translateY(-2px)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.gwrap{position:relative;aspect-ratio:1;max-height:600px;width:100%;margin-inline:auto}
+.globe{position:absolute;inset:0;touch-action:none}
+.globe canvas{display:block;width:100%!important;height:100%!important;cursor:grab}
+.globe canvas:active{cursor:grabbing}
+.labels{position:absolute;inset:0;pointer-events:none}
+.gl{position:absolute;left:0;top:0;pointer-events:auto;border:1px solid rgba(198,255,0,.5);background:rgba(4,5,10,.75);color:#fff;font:600 12px Inter,sans-serif;padding:4px 9px;border-radius:99px;white-space:nowrap;transition:background .2s,color .2s,box-shadow .2s;backdrop-filter:blur(4px)}
+.gl::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--yel);box-shadow:0 0 8px var(--yel);margin-right:6px;vertical-align:1px}
+.gl.o{border-color:rgba(255,46,136,.55)}.gl.o::before{background:var(--cor);box-shadow:0 0 8px var(--cor)}
+.gl.on{background:var(--yel);color:#04050a;font-weight:800;box-shadow:var(--gl)}
+.gl.on::before{background:#04050a;box-shadow:none}
+.gl.hv,.gl:hover{box-shadow:var(--gc);border-color:var(--blue);background:#04050a}
+.tip{position:fixed;z-index:120;pointer-events:none;background:rgba(4,5,10,.92);color:#fff;border:1px solid var(--blue);border-radius:12px;padding:10px 12px;font-size:13px;max-width:250px;box-shadow:var(--gc);opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s}
+.tip.on{opacity:1;transform:none}
+.tip b{display:block;font-size:14px;margin-bottom:2px;color:var(--blue)}
+.gleg{position:absolute;left:0;bottom:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#aeb6da}
+.gleg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yel);box-shadow:0 0 8px var(--yel);margin-right:6px}
+.gleg span+span::before{background:var(--cor);box-shadow:0 0 8px var(--cor)}
+.gleg em{font-style:normal;opacity:.8}
+.dest{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.dest button{position:relative;overflow:hidden;border:1px solid var(--line);background:rgba(10,13,28,.8);color:#cfd6f5;border-radius:99px;padding:0 13px;min-height:36px;font-size:14px;font-weight:600;transition:all .2s}
+.dest button:hover{border-color:var(--blue);color:#fff;box-shadow:var(--gc);transform:translateY(-2px)}
+.dest button[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#04050a;box-shadow:var(--gl)}
+.ticker{position:relative;margin-top:clamp(18px,3vw,30px);border-block:1px solid rgba(0,229,255,.35);background:rgba(0,229,255,.05);color:#dff9ff;overflow:hidden;white-space:nowrap;margin-inline:calc(-1*max(5vw,16px));padding:12px 0;font-weight:700;font-size:15px}
+.ticker div{display:inline-flex;gap:38px;padding-right:38px;animation:tick 40s linear infinite}
+.ticker:hover div{animation-play-state:paused}
+.ticker span{transition:color .2s,text-shadow .2s}
+.ticker span:hover{color:var(--yel);text-shadow:0 0 12px var(--yel)}
+.ticker span::before{content:"";display:inline-block;width:8px;height:8px;background:var(--cor);box-shadow:0 0 8px var(--cor);border-radius:2px;margin-right:12px;transform:rotate(45deg);vertical-align:2px}
+@keyframes tick{to{transform:translateX(-50%)}}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.gcol{order:-1}.gwrap{max-height:440px;max-width:440px}}
+</style>
+<section class="band hero" id="find">
+  <div class="grid3d" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="acol">
+      <h1>Tell us the drive. We <span class="hl">land the car.</span></h1>
+      <p class="lede">One line in. We search cars in eight countries, check they're legal where you live, and show the real price at your door.</p>
+      <form class="ask" id="askForm">
+        <label for="q" class="note" style="display:block;margin-bottom:8px;font-weight:600;color:#aeb6da">What do you need?</label>
+        <div class="askbox"><textarea id="q" placeholder="e.g. family of 7, hill roads, diesel, under ₹1.5 crore, Bengaluru"></textarea></div>
+        <div class="askrow"><button class="go mag" type="submit">Find my car</button><button class="ghost mag" type="button" id="surprise">Surprise me</button></div>
+      </form>
+      <div class="read" id="read" aria-live="polite"></div>
+    </div>
+    <div class="gcol">
+      <div class="gwrap"><div class="globe" id="globe"></div><div class="labels" id="labels"></div>
+        <div class="gleg"><span>Deliver here</span><span>Shop from here</span><em>Drag to spin</em></div></div>
+      <div class="dest" id="destRow" aria-label="Deliver to"></div>
+    </div>
+  </div>
+  <div class="ticker" aria-hidden="true"><div id="tick"></div></div>
+</section>
+<div class="tip" id="tip"></div>
+
+<style>
+.fbar{position:sticky;top:61px;z-index:20;background:rgba(4,5,10,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.fbar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{position:relative}
+.pill select{appearance:none;border:1px solid var(--line);background:var(--card);color:#dfe5ff;border-radius:99px;padding:0 34px 0 14px;min-height:42px;font-size:15px;font-weight:600;transition:border-color .2s,box-shadow .2s,transform .2s}
+.pill select option{background:#0a0d1c}
+.pill::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none;color:var(--mut);transition:transform .25s}
+.pill:hover::after{transform:translateY(-40%) rotate(45deg);color:var(--blue)}
+.pill select:hover{border-color:var(--blue);box-shadow:var(--gc);transform:translateY(-1px)}
+.pill select.set{border-color:var(--blue);color:var(--blue);box-shadow:inset 0 0 12px rgba(0,229,255,.2),0 0 14px rgba(0,229,255,.3)}
+.bud{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:14px;font-weight:600;color:#aeb6da}
+.bud input[type=range]{appearance:none;width:min(220px,40vw);height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--cor));outline:0}
+.bud input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(0,229,255,.35),var(--gc);cursor:pointer;transition:transform .2s}
+.bud input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(0,229,255,.35),var(--gc);cursor:pointer}
+.bud input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.25)}
+.bud output{font-weight:800;white-space:nowrap;min-width:7.5em;text-align:right;color:var(--yel);text-shadow:0 0 10px rgba(198,255,0,.5);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.fbar{top:0;position:relative}.bud{margin-left:0;width:100%}.bud input[type=range]{flex:1;width:auto}}
+</style>
+<div class="fbar"><div class="wrap">
+  <div class="pill"><select id="cond" aria-label="Condition"><option value="any">New or used</option><option value="new">New</option><option value="used">Used</option></select></div>
+  <div class="pill"><select id="fuel" aria-label="Fuel"><option value="any">Any fuel</option><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option><option value="ev">Electric</option></select></div>
+  <div class="pill"><select id="body" aria-label="Body"><option value="any">Any body</option><option value="suv">SUV or 4x4</option><option value="pickup">Pickup</option><option value="mpv">MPV or van</option><option value="sedan">Sedan</option><option value="coupe">Sports or coupe</option><option value="hatch">Hatchback</option></select></div>
+  <div class="pill"><select id="seats" aria-label="Seats"><option value="0">Any seats</option><option value="2">2+ seats</option><option value="4">4+ seats</option><option value="5">5+ seats</option><option value="7">7+ seats</option><option value="8">8+ seats</option></select></div>
+  <div class="pill"><select id="from" aria-label="Shop from"><option value="">From anywhere</option></select></div>
+  <label class="bud" for="budR">Budget <input type="range" id="budR" min="0" max="100" step="1"><output id="budO"></output></label>
+</div></div>
+
+<style>
+.res{padding-top:clamp(24px,3vw,40px)}
+.rhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.nbord{position:relative;isolation:isolate}
+.nbord::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--a,0deg),var(--blue),var(--cor),var(--yel),var(--vio),var(--blue));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}
+.nbord:hover::after{opacity:1;animation:spinb 3s linear infinite}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spinb{to{--a:360deg}}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-radius:24px;background:var(--card);border:1px solid var(--line);margin-bottom:22px;box-shadow:0 30px 80px -40px rgba(0,229,255,.35)}
+.tstage{position:relative;border-radius:24px 0 0 24px;background:radial-gradient(60% 40% at 50% 82%,rgba(0,229,255,.35),transparent 70%),radial-gradient(50% 50% at 50% 50%,rgba(168,85,255,.18),transparent),linear-gradient(180deg,#070915,#04050a);display:grid;place-items:center;min-height:340px;overflow:hidden;cursor:pointer}
+.tstage::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-5%;height:40%;background-image:linear-gradient(rgba(0,229,255,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.35) 1px,transparent 1px);background-size:40px 40px;transform:perspective(300px) rotateX(70deg);transform-origin:50% 100%;mask-image:linear-gradient(0deg,#000,transparent);pointer-events:none}
+.tstage::after{content:"";position:absolute;inset:0;background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.09),transparent 60%);pointer-events:none}
+.tstage img,.tstage svg{position:relative;z-index:1;width:92%;max-width:640px;height:auto;filter:drop-shadow(0 20px 30px rgba(0,229,255,.25));animation:float 5s ease-in-out infinite;transition:transform .5s cubic-bezier(.3,1.4,.5,1),filter .4s}
+.tstage img.photo{width:100%;max-width:none;height:100%;object-fit:cover;animation:none;position:absolute;inset:0}
+.tstage:hover img,.tstage:hover svg{transform:scale(1.07) translateX(10px) rotate(-1deg);filter:drop-shadow(0 26px 40px rgba(255,46,136,.4))}
+@keyframes float{50%{translate:0 -8px}}
+.tlabel{position:absolute;left:18px;top:16px;z-index:2;background:var(--yel);color:#04050a;font-weight:800;font-size:13px;border-radius:99px;padding:5px 12px;box-shadow:var(--gl)}
+.t3d{position:absolute;right:16px;bottom:16px;z-index:2;overflow:hidden;background:rgba(4,5,10,.7);color:var(--blue);border:1.5px solid var(--blue);border-radius:99px;padding:0 16px;min-height:42px;font-weight:700;box-shadow:var(--gc);transition:background .2s,color .2s}
+.t3d:hover{background:var(--blue);color:#04050a}
+.tinfo{padding:clamp(18px,2.4vw,30px)}
+.tinfo h3{font-size:clamp(22px,2.6vw,32px)}
+.meta{color:var(--mut);font-size:15px;margin-top:6px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;border:1px solid currentColor;transition:box-shadow .2s}
+.badge:hover{box-shadow:0 0 14px currentColor}
+.ok{color:var(--ok);background:rgba(57,255,159,.08)}
+.warn{color:#ffb000;background:rgba(255,176,0,.08)}
+.no{color:var(--cor);background:rgba(255,46,136,.08)}
+.big{font:800 clamp(38px,5vw,60px)/1 Unbounded,sans-serif;letter-spacing:-.03em;white-space:nowrap;display:inline-block;color:var(--yel);text-shadow:0 0 18px rgba(198,255,0,.55),0 0 46px rgba(198,255,0,.25)}
+.tot{margin:16px 0 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.tot small{color:var(--mut);font-size:14px}
+.stack{display:flex;height:44px;border-radius:10px;overflow:visible;background:var(--pan);margin-top:10px;gap:2px}
+.stack i{display:block;height:100%;border-radius:4px;transition:width .7s cubic-bezier(.3,1.2,.4,1),transform .25s,filter .25s,box-shadow .25s;cursor:help}
+.stack i:hover,.stack i.hl{transform:scaleY(1.25);filter:brightness(1.25);box-shadow:0 0 18px currentColor}
+.leg{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:2px 12px;margin-top:12px;font-size:14px;align-items:center}
+.leg>span{padding:4px 0;transition:color .2s}
+.leg .row{display:contents}
+.leg .sw{width:12px;height:12px;border-radius:3px;transition:transform .2s,box-shadow .2s}
+.leg .a{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.leg .pc{text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.leg .hl{color:#fff;text-shadow:0 0 10px currentColor}
+.leg .sw.hl{transform:scale(1.5);box-shadow:0 0 12px currentColor}
+.notes{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:5px;font-size:14px;color:#c3cae9}
+.notes li{padding-left:20px;position:relative;transition:color .2s,transform .2s}
+.notes li:hover{color:#fff;transform:translateX(4px)}
+.notes li::before{content:"";position:absolute;left:3px;top:.5em;width:8px;height:8px;border-radius:2px;background:var(--blue);box-shadow:0 0 8px var(--blue);transform:rotate(45deg)}
+.notes li.w::before{background:#ffb000;box-shadow:0 0 8px #ffb000}.notes li.x::before{background:var(--cor);box-shadow:0 0 8px var(--cor)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{position:relative;overflow:hidden;border:1px solid var(--line);background:var(--pan);color:#dfe5ff;border-radius:12px;padding:0 16px;min-height:44px;font-weight:700;transition:border-color .2s,box-shadow .2s,color .2s,background .2s}
+.btn:hover{border-color:var(--blue);color:#fff;box-shadow:var(--gc)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#04050a;box-shadow:var(--gc)}
+.btn.pri:hover{box-shadow:0 0 30px var(--blue),0 0 70px rgba(0,229,255,.4)}
+.btn.y{background:var(--yel);border-color:var(--yel);color:#04050a;box-shadow:var(--gl)}
+.btn.y:hover{box-shadow:0 0 30px var(--yel),0 0 70px rgba(198,255,0,.4)}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.tstage{min-height:240px;border-radius:24px 24px 0 0}}
+@media(max-width:600px){.leg{grid-template-columns:auto minmax(0,1fr) auto}.leg .pc{display:none}}
+</style>
+<section class="band res" id="cars">
+  <div class="wrap">
+    <div class="rhead"><h2 id="lt">Your shortlist</h2><p class="note">Sample listings and prices for this concept. Exchange rates are approximate.</p></div>
+    <div id="topPick"></div>
+    <div class="grid" id="grid"></div>
+    <details class="blocked" id="blocked"><summary id="bs"></summary><div id="brows"></div></details>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cc{position:relative;border-radius:20px;background:var(--card);border:1px solid var(--line);cursor:pointer;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);transition:transform .2s ease-out,box-shadow .3s;animation:rise .5s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*60ms)}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.cc:hover{box-shadow:0 0 0 1px rgba(0,229,255,.3),0 30px 60px -20px rgba(0,229,255,.35),0 10px 40px -10px rgba(255,46,136,.3)}
+.cc .glare{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(0,229,255,.18),transparent 65%);opacity:0;transition:opacity .25s;pointer-events:none;z-index:2}
+.cc:hover .glare{opacity:1}
+.cimg{position:relative;aspect-ratio:16/9;border-radius:20px 20px 0 0;background:radial-gradient(60% 45% at 50% 85%,rgba(0,229,255,.28),transparent 70%),linear-gradient(180deg,#0b0e1f,#05060c);display:grid;place-items:center;overflow:hidden}
+.cimg::before{content:"";position:absolute;left:-20%;right:-20%;bottom:-8%;height:38%;background-image:linear-gradient(rgba(168,85,255,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(168,85,255,.4) 1px,transparent 1px);background-size:28px 28px;transform:perspective(200px) rotateX(70deg);transform-origin:50% 100%;mask-image:linear-gradient(0deg,#000,transparent);transition:background-position 1s linear}
+.cc:hover .cimg::before{background-position:0 56px}
+.cimg img,.cimg svg{position:relative;width:96%;height:auto;transition:transform .5s cubic-bezier(.3,1.4,.5,1),filter .4s;filter:drop-shadow(0 12px 18px rgba(0,229,255,.2))}
+.cimg img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cc:hover .cimg img,.cc:hover .cimg svg{transform:translateX(14px) scale(1.09);filter:drop-shadow(0 16px 26px rgba(255,46,136,.45))}
+.cimg .org{position:absolute;left:12px;top:12px;z-index:2;background:rgba(4,5,10,.75);border:1px solid rgba(255,46,136,.6);color:#ffd0e4;border-radius:99px;font-size:12px;font-weight:700;padding:3px 10px;transition:box-shadow .2s}
+.cc:hover .org{box-shadow:var(--gm)}
+.cimg .fav{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(4,5,10,.75);display:grid;place-items:center;transition:transform .2s,box-shadow .2s;z-index:3}
+.fav svg{width:18px;height:18px;fill:none;stroke:#dfe5ff;stroke-width:2;transition:all .2s}
+.fav.on svg{fill:var(--cor);stroke:var(--cor);filter:drop-shadow(0 0 6px var(--cor))}
+.fav:hover{transform:scale(1.18);box-shadow:var(--gm)}
+.fav:hover svg{stroke:var(--cor)}
+.cb{padding:14px 16px 16px;position:relative;z-index:1}
+.cb .nm{font-weight:800;font-size:17px;line-height:1.25;transition:color .2s,text-shadow .2s}
+.cc:hover .nm{color:#fff;text-shadow:0 0 12px rgba(0,229,255,.6)}
+.cb .sm{font-size:13px;color:var(--mut);margin-top:2px}
+.mini{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--pan);margin:12px 0 10px;gap:1px;transition:height .25s}
+.cc:hover .mini{height:12px}
+.mini i{display:block;height:100%}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cp{font:800 22px/1 Unbounded,sans-serif;letter-spacing:-.02em;white-space:nowrap;color:var(--yel);text-shadow:0 0 12px rgba(198,255,0,.4);transition:text-shadow .2s}
+.cc:hover .cp{text-shadow:0 0 18px rgba(198,255,0,.8)}
+.over{color:var(--cor);font-size:13px;font-weight:700;white-space:nowrap}.fit{color:var(--ok);font-size:13px;font-weight:700;white-space:nowrap}
+.peek{position:absolute;right:14px;top:calc(56.25% - 46px);z-index:3;background:var(--blue);color:#04050a;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:800;box-shadow:var(--gc);opacity:0;transform:translateY(8px) scale(.9);transition:all .25s cubic-bezier(.3,1.6,.5,1)}
+.cc:hover .peek,.cc:focus-visible .peek{opacity:1;transform:none}
+details.blocked{margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
+details.blocked summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--cor);transition:text-shadow .2s}
+details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
+.brow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:12px;padding:10px 8px;border-bottom:1px solid var(--line);font-size:15px;border-radius:8px;transition:background .2s}
+.brow:hover{background:rgba(255,46,136,.06)}
+.empty{padding:40px 24px;text-align:center;border:1.5px dashed var(--line);border-radius:20px}
+.empty h3{font-size:26px;margin-bottom:8px}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}.brow{grid-template-columns:minmax(0,1fr)}.peek{opacity:1;transform:none}}
+</style>
+
+<style>
+.cred{position:absolute;left:10px;bottom:8px;z-index:3;max-width:calc(100% - 20px);font-size:11px;line-height:1.3;color:#dfe5ff;background:rgba(4,5,10,.72);border-radius:6px;padding:2px 7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,box-shadow .2s}
+.cred:hover{color:var(--blue);box-shadow:var(--gc)}
+.rph{margin:0 0 14px;border-radius:14px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.rph img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.rph figcaption{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#dfe5ff;background:linear-gradient(0deg,rgba(4,5,10,.85),transparent);padding:16px 8px 6px}
+.rph figcaption .cred{position:static;background:none;padding:0}
+.xbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px}
+.xbar input{flex:1 1 220px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:#fff;padding:0 16px;font-size:16px;transition:border-color .2s,box-shadow .2s}
+.xbar input:hover,.xbar input:focus{border-color:var(--blue);box-shadow:var(--gc);outline:0}
+.xchips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.xchips button{border:1px solid var(--line);background:var(--card);color:#cfd6f5;border-radius:99px;padding:0 12px;min-height:36px;font-size:14px;font-weight:600;transition:all .2s}
+.xchips button small{margin-left:6px;color:var(--mut);font-weight:500}
+.xchips button:hover{border-color:var(--cor);box-shadow:var(--gm);color:#fff;transform:translateY(-2px)}
+.xchips button[aria-pressed=true]{border-color:var(--yel);color:#04050a;background:var(--yel);box-shadow:var(--gl)}
+.xchips button[aria-pressed=true] small{color:#04050a}
+.xgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.xm{position:relative;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden;animation:rise .45s cubic-bezier(.2,1.2,.4,1) both;animation-delay:calc(var(--i)*25ms);transition:transform .25s,box-shadow .25s}
+.xm:hover{transform:translateY(-5px);box-shadow:0 20px 40px -20px rgba(0,229,255,.45)}
+.xi{position:relative;aspect-ratio:4/3;background:linear-gradient(180deg,#0b0e1f,#05060c);display:grid;place-items:center;overflow:hidden}
+.xi img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.3,1.2,.5,1),filter .4s}
+.xm:hover .xi img{transform:scale(1.08);filter:saturate(1.25)}
+.xn{font-size:13px;color:var(--mut)}
+.xb{position:relative;padding:10px 12px 34px}
+.xt{font-weight:800;line-height:1.25;transition:color .2s,text-shadow .2s}
+.xm:hover .xt{color:var(--blue);text-shadow:0 0 10px rgba(0,229,255,.5)}
+.xy{font-size:13px;color:var(--mut)}
+.xb .cred{left:12px;bottom:8px;max-width:calc(100% - 70px)}
+.xw{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--mut);text-decoration:none;transition:color .2s}
+.xw:hover{color:var(--yel)}
+@media(max-width:1000px){.xgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.xgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="brands">
+  <div class="wrap">
+    <div class="rhead"><h2 data-scr>Every brand. Every model.</h2><p class="note" id="xCount"></p></div>
+    <p style="max-width:48em;color:#aeb6da">The full world catalogue, refreshed every day from Wikidata, with free-licence photos from Wikimedia Commons. Pick a brand.</p>
+    <div class="xbar"><input id="xQ" type="search" placeholder="Search a brand, e.g. Tata, BYD, Lamborghini" aria-label="Search brands"></div>
+    <div class="xchips" id="xChips"></div>
+    <p class="note" id="xHead" style="margin-bottom:10px"></p>
+    <div class="xgrid" id="xGrid"></div>
+    <div style="text-align:center;margin-top:18px"><button class="btn mag" id="xMore" type="button" hidden>Show more</button></div>
+  </div>
+</section>
+
+<style>
+.how{background:radial-gradient(600px 300px at 80% 0,rgba(168,85,255,.14),transparent),var(--pan)}
+.line{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:30px}
+.line::before{content:"";position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--cor),var(--yel),var(--blue));background-size:200% 100%;box-shadow:0 0 16px rgba(0,229,255,.5);animation:flow 5s linear infinite}
+@keyframes flow{to{background-position:-200% 0}}
+.st{position:relative;padding:46px 10px 10px;border-radius:14px;transition:transform .3s,background .3s}
+.st:hover{transform:translateY(-6px);background:rgba(0,229,255,.05)}
+.st::before{content:"";position:absolute;left:10px;top:4px;width:26px;height:26px;border-radius:50%;background:var(--bg);border:4px solid var(--blue);box-shadow:var(--gc);transition:transform .3s,border-color .3s,box-shadow .3s}
+.st:hover::before{transform:scale(1.3);border-color:var(--yel);box-shadow:var(--gl)}
+.st h3{font-size:18px;margin-bottom:6px;transition:color .2s,text-shadow .2s}
+.st:hover h3{color:var(--blue);text-shadow:0 0 12px rgba(0,229,255,.6)}
+.st p{font-size:15px;color:var(--mut)}
+@media(max-width:900px){.line{grid-template-columns:minmax(0,1fr);gap:4px}.line::before{left:21px;right:auto;top:0;bottom:0;width:4px;height:auto;background:linear-gradient(180deg,var(--blue),var(--cor),var(--yel))}.st{padding:0 0 18px 52px}.st::before{top:0}}
+</style>
+<section class="band how" id="how">
+  <div class="wrap">
+    <h2 data-scr>One line in. A car at your door.</h2>
+    <p style="max-width:44em;margin-top:10px;color:#aeb6da">NAUX hands over the aux and plays the right set. LANDED does that for cars: say what the drive is, and it handles the hard parts of buying across borders. How the service would run:</p>
+    <div class="line">
+      <div class="st"><h3>Find</h3><p>Dealers and auctions in eight countries, ranked by price at your door, not sticker price.</p></div>
+      <div class="st"><h3>Check rules</h3><p>Steering side, age limits and safety rules are checked before you fall for a car you can't register.</p></div>
+      <div class="st"><h3>Inspect</h3><p>A local inspector checks the car, papers and mileage, with photos, before money moves.</p></div>
+      <div class="st"><h3>Pay safely</h3><p>Money sits in escrow. The seller is paid when the car is on the ship with clean export papers.</p></div>
+      <div class="st"><h3>Ship</h3><p>Roll-on roll-off or container, insured, tracked from port to port.</p></div>
+      <div class="st"><h3>Drive</h3><p>A customs broker clears it at the quoted rate and helps with testing and registration.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.rgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.rc{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--bgc) 55%,transparent);border-radius:20px;padding:18px;color:#fff;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:180px;background:radial-gradient(260px circle at var(--mx,80%) var(--my,100%),color-mix(in srgb,var(--bgc) 35%,transparent),transparent 70%),var(--card);transition:transform .3s cubic-bezier(.3,1.5,.5,1),box-shadow .3s,border-color .3s}
+.rc:hover{transform:translateY(-6px);border-color:var(--bgc);box-shadow:0 0 24px color-mix(in srgb,var(--bgc) 55%,transparent),inset 0 0 24px color-mix(in srgb,var(--bgc) 15%,transparent)}
+.rc .lane{font:800 19px/1.15 Unbounded,sans-serif;letter-spacing:-.02em;transition:text-shadow .3s,color .3s}
+.rc:hover .lane{color:var(--bgc);text-shadow:0 0 14px var(--bgc)}
+.rc span{font-size:14px;color:#aeb6da}
+.rc em{margin-top:auto;font-style:normal;font-weight:800;font-size:14px;display:flex;gap:6px;align-items:center;color:var(--bgc)}
+.rc em::after{content:"";width:18px;height:2px;background:currentColor;box-shadow:0 0 8px currentColor;transition:width .3s}
+.rc:hover em::after{width:40px}
+.rc svg{position:absolute;right:-18px;bottom:-12px;width:130px;opacity:.22;transition:transform .6s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.rc:hover svg{transform:translateX(-26px);opacity:.55}
+@media(max-width:900px){.rgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="routes">
+  <div class="wrap">
+    <h2 data-scr>Popular routes</h2>
+    <p style="margin-top:10px;max-width:44em;color:#aeb6da">Ready-made searches for the lanes where importing makes the most sense. Pick one and watch the globe fly there.</p>
+    <div class="rgrid" id="rgrid"></div>
+  </div>
+</section>
+
+<style>
+.rules{background:var(--pan)}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;margin-top:20px;font-size:15px;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.tbl th,.tbl td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:13px;color:var(--mut);font-weight:700}
+.tbl tbody tr{transition:background .2s,box-shadow .2s}
+.tbl tbody tr:hover{background:rgba(0,229,255,.06);box-shadow:inset 3px 0 0 var(--blue)}
+.tbl tbody tr:hover td:first-child{color:var(--blue);text-shadow:0 0 10px rgba(0,229,255,.6)}
+.tbl td{color:#c3cae9}.tbl td:first-child{font-weight:800;white-space:nowrap;color:#fff;transition:color .2s}
+@media(max-width:700px){.tbl thead{display:none}.tbl tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.tbl td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.tbl td::before{content:attr(data-l);color:var(--mut);font-weight:500}}
+</style>
+<section class="band rules" id="rules">
+  <div class="wrap">
+    <h2 data-scr>What each country lets in</h2>
+    <p style="margin-top:10px;max-width:48em;color:#aeb6da">The rules that decide whether a car can come home with you. Checked December 2026 and simplified for a first estimate.</p>
+    <table class="tbl"><thead><tr><th>Country</th><th>Import duty</th><th>Tax on import</th><th>Used cars</th><th>Steering</th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="note" style="margin-top:12px">Tariffs, quotas and trade deals change often. Always confirm the final duty with a licensed customs broker before paying for a car.</p>
+  </div>
+</section>
+
+<style>
+.foot{background:var(--bg);color:#aeb6da;border-top:1px solid var(--line);position:relative}
+.foot::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--cor),var(--blue),transparent)}
+.foot .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end}
+.foot .logo{font-size:34px}
+.foot p{max-width:40em;font-size:14px}
+</style>
+<footer class="band foot"><div class="wrap">
+  <div><a class="logo" href="#find" data-scr><i></i>LANDED</a><p style="margin-top:8px">The car, landed. Any car, any country, one honest price.</p><p class="note" id="dataStatus" style="margin-top:6px"></p></div>
+  <p>A product concept. Listings, prices, extras prices and the 2% service fee are samples; cars without a photo are drawn as simple 3D models. Catalogue data from Wikidata (CC0); photos from Wikimedia Commons under the licence shown on each one. Duty and tax figures are simplified estimates from public sources, not customs advice.</p>
+</div></footer>
+
+<style>
+.det{position:fixed;inset:0;z-index:50;background:radial-gradient(80% 60% at 40% 75%,rgba(0,229,255,.14),transparent 70%),radial-gradient(50% 40% at 70% 20%,rgba(255,46,136,.12),transparent),#03040a;opacity:0;transition:opacity .35s;overscroll-behavior:contain}
+.det.open{opacity:1}
+.det[hidden]{display:none}
+.dsc{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.dtrack{height:600vh;position:relative}
+.dstage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.dstage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;cursor:grab;touch-action:pan-y}
+.dims{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dl{stroke:var(--blue);stroke-width:1.6;filter:drop-shadow(0 0 4px var(--blue))}
+.dt{font:700 14px Inter,sans-serif;fill:#fff;paint-order:stroke;stroke:#03040a;stroke-width:5px}
+.dbar{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:12px;padding:14px max(3vw,16px);pointer-events:none}
+.dbar>*{pointer-events:auto}
+.back{position:relative;overflow:hidden;border:1px solid var(--blue);background:rgba(4,5,10,.7);color:var(--blue);border-radius:99px;min-height:44px;padding:0 18px;font-weight:700;box-shadow:var(--gc);transition:background .2s,color .2s}
+.back:hover{background:var(--blue);color:#04050a}
+.dname{font:800 clamp(18px,2.2vw,26px)/1.1 Unbounded,sans-serif;letter-spacing:-.02em;text-shadow:0 0 16px rgba(0,229,255,.4)}
+.dsub{font-size:13px;color:var(--mut)}
+.chap{position:absolute;left:max(3vw,16px);bottom:clamp(20px,6vh,60px);z-index:2;max-width:min(380px,60vw);pointer-events:none}
+.chap .k{font-size:13px;font-weight:800;color:var(--cor);text-shadow:0 0 10px var(--cor);margin-bottom:6px}
+.chap h3{font-size:clamp(24px,3.2vw,40px);text-shadow:0 0 22px rgba(0,229,255,.35)}
+.chap p{margin-top:8px;color:var(--mut);font-size:15px}
+.chap.swap{animation:chap .5s cubic-bezier(.2,1.2,.4,1)}
+@keyframes chap{from{opacity:0;transform:translateY(14px)}}
+.dots{position:absolute;left:max(3vw,16px);top:50%;transform:translateY(-50%);display:grid;gap:10px;z-index:3}
+.dots button{width:14px;height:14px;border-radius:50%;border:2px solid var(--mut);background:transparent;padding:0;transition:all .2s}
+.dots button:hover{border-color:var(--blue);box-shadow:var(--gc);transform:scale(1.3)}
+.dots button.on{background:var(--yel);border-color:var(--yel);box-shadow:var(--gl);transform:scale(1.3)}
+.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;font-size:13px;font-weight:700;color:var(--blue);text-shadow:0 0 10px var(--blue);display:flex;gap:8px;align-items:center;transition:opacity .4s}
+.hint i{width:18px;height:28px;border:2px solid currentColor;border-radius:10px;position:relative;box-shadow:var(--gc)}
+.hint i::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:6px;border-radius:2px;background:currentColor;transform:translateX(-50%);animation:wheel 1.4s infinite}
+@keyframes wheel{to{transform:translate(-50%,8px);opacity:0}}
+.ring{position:absolute;right:calc(min(400px,34vw) + 28px);top:18px;width:46px;height:46px;z-index:3;filter:drop-shadow(0 0 6px var(--yel))}
+.ring circle{fill:none;stroke-width:5}
+.cust{position:absolute;right:max(1.5vw,12px);top:max(1.5vw,12px);bottom:max(1.5vw,12px);width:min(400px,34vw);z-index:4;background:rgba(7,9,20,.82);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:22px;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,229,255,.12),0 30px 80px -30px rgba(0,229,255,.35);overflow:hidden;animation:slide .5s .15s cubic-bezier(.2,1.1,.4,1) both}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+.cscroll{overflow-y:auto;padding:18px 18px 8px;flex:1}
+.cust h4{font:800 13px Inter,sans-serif;margin:16px 0 8px;display:flex;justify-content:space-between;color:var(--mut)}
+.cust h4:first-child{margin-top:0}
+.cust h4 span{color:#fff;font-weight:700}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sw{position:relative;width:38px;height:38px;border-radius:50%;border:3px solid #07091a;box-shadow:0 0 0 1.5px var(--line);padding:0;transition:transform .2s cubic-bezier(.3,1.8,.5,1),box-shadow .2s;background:var(--c)}
+.sw:hover{transform:scale(1.2);box-shadow:0 0 0 2px var(--c),0 0 18px var(--c)}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--blue),0 0 16px var(--blue);transform:scale(1.08)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{position:relative;overflow:hidden;flex:1 1 auto;border:1px solid var(--line);background:var(--pan);color:#dfe5ff;border-radius:12px;min-height:44px;padding:4px 10px;font-size:14px;font-weight:700;line-height:1.2;transition:all .2s}
+.seg button small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.seg button:hover{border-color:var(--blue);box-shadow:var(--gc);transform:translateY(-2px)}
+.seg button[aria-pressed=true]{background:rgba(0,229,255,.14);border-color:var(--blue);color:var(--blue);box-shadow:inset 0 0 14px rgba(0,229,255,.25),0 0 12px rgba(0,229,255,.35)}
+.seg button[aria-pressed=true] small{color:#bdf6ff}
+.seg .gdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:0}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer;border-radius:8px;transition:background .2s}
+.tog:hover{background:rgba(0,229,255,.05)}
+.tog input{appearance:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:background .2s,box-shadow .2s;cursor:pointer;flex:none}
+.tog input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.tog input:checked{background:var(--blue);box-shadow:var(--gc)}.tog input:checked::after{transform:translateX(18px)}
+.tog small{color:var(--mut);margin-left:6px}
+.plate{width:100%;border:3px solid #111;border-radius:8px;background:#f7f7f2;color:#111;font:800 22px/1 Inter,sans-serif;text-align:center;letter-spacing:.12em;padding:10px;text-transform:uppercase;transition:box-shadow .2s}
+.plate:hover,.plate:focus{box-shadow:0 0 0 3px var(--blue),var(--gc);outline:0}
+.cfoot{border-top:1px solid var(--line);padding:14px 18px 16px;background:rgba(4,5,10,.6)}
+.cfoot .lbl{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.cfoot .big{font-size:clamp(28px,2.6vw,38px);margin:4px 0}
+.ins{font-size:13px;color:var(--mut);margin-bottom:10px}
+.ins b{color:#fff}
+.cfoot .btn{flex:1}
+.ctog{display:none}
+@media(max-width:900px){.cust{left:8px;right:8px;top:auto;bottom:8px;width:auto;height:48vh;transition:height .35s}.cust.min{height:150px}.cscroll{padding-top:46px}.ctog{display:block;position:absolute;right:12px;top:10px;z-index:2;border:1px solid var(--line);background:var(--pan);color:#fff;border-radius:99px;min-height:34px;padding:0 12px;font-size:13px;font-weight:700}.ring{right:16px;top:auto;bottom:calc(48vh + 20px)}.chap{bottom:auto;top:76px;max-width:80vw}.chap p{display:none}.chap h3{font-size:20px}.dots{display:none}.hint{display:none}}
+</style>
+<div class="det" id="det" hidden role="dialog" aria-modal="true" aria-label="Car showroom">
+  <div class="dsc" id="dsc"><div class="dtrack"><div class="dstage" id="dstage">
+    <canvas id="dcv"></canvas><svg class="dims" id="dims"></svg>
+    <div class="chap" id="chap"></div>
+    <div class="hint" id="hint"><i></i>Scroll to spin, drag to turn</div>
+  </div></div></div>
+  <div class="dbar"><button class="back mag" id="dBack" type="button">Back</button><div><div class="dname" id="dName"></div><div class="dsub" id="dSub"></div></div></div>
+  <div class="dots" id="dots"></div>
+  <svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" stroke="#1b2142"/><circle id="ringP" cx="23" cy="23" r="19" stroke="#c6ff00" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)" stroke-linecap="round"/></svg>
+  <aside class="cust" id="cust"><button class="ctog" id="ctog" type="button">Hide</button><div class="cscroll" id="cscroll"></div>
+    <div class="cfoot"><div class="lbl"><span id="cDest">Landed in India</span><span id="cDays"></span></div><div class="big" id="cTotal"></div><p class="ins" id="cIns"></p>
+      <div class="acts"><button class="btn" id="cSave" type="button">Save to garage</button><button class="btn y" id="cRes" type="button">Reserve</button></div></div>
+  </aside>
+</div>
+
+<style>
+.drawer{position:fixed;inset:0;z-index:60;pointer-events:none}
+.drawer .sh{position:absolute;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);opacity:0;transition:opacity .3s}
+.drawer .pn{position:absolute;right:0;top:0;bottom:0;width:min(420px,92vw);background:#06081a;border-left:1px solid var(--blue);box-shadow:-10px 0 40px rgba(0,229,255,.2);transform:translateX(100%);transition:transform .4s cubic-bezier(.2,1,.3,1);display:flex;flex-direction:column;padding:20px;gap:12px;overflow-y:auto}
+.drawer.open{pointer-events:auto}.drawer.open .sh{opacity:1}.drawer.open .pn{transform:none}
+.gi{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:16px;padding:8px;background:var(--card);transition:border-color .2s,box-shadow .2s,transform .2s}
+.gi:hover{border-color:var(--blue);box-shadow:var(--gc);transform:translateX(-4px)}
+.gi img,.gi svg{width:96px;height:auto}
+.gi .nm{font-weight:800;font-size:15px;line-height:1.2}
+.gi .sm{font-size:13px;color:var(--mut)}
+.x{border:1px solid var(--line);background:var(--pan);color:#fff;border-radius:99px;width:36px;height:36px;font-weight:800;transition:all .2s}
+.x:hover{border-color:var(--cor);color:var(--cor);box-shadow:var(--gm);transform:rotate(90deg)}
+.fx{position:fixed;inset:0;z-index:80;pointer-events:none}
+.stamp{position:fixed;left:50%;top:42%;z-index:81;pointer-events:none;font:800 clamp(30px,6vw,64px)/1 Unbounded,sans-serif;color:var(--yel);border:5px solid var(--yel);border-radius:16px;padding:14px 26px;transform:translate(-50%,-50%) rotate(-10deg);background:rgba(4,5,10,.85);text-align:center;text-shadow:0 0 20px var(--yel);box-shadow:0 0 30px var(--yel),inset 0 0 30px rgba(198,255,0,.3);animation:stamp 2.6s cubic-bezier(.2,1.4,.4,1) forwards}
+.stamp small{display:block;font:700 14px Inter,sans-serif;color:#fff;margin-top:8px;letter-spacing:0;text-shadow:none}
+@keyframes stamp{0%{transform:translate(-50%,-50%) rotate(-10deg) scale(2.4);opacity:0}15%{transform:translate(-50%,-50%) rotate(-10deg) scale(1);opacity:1}80%{opacity:1}100%{opacity:0}}
+</style>
+<div class="drawer" id="drawer"><div class="sh" id="dSh"></div><div class="pn" role="dialog" aria-label="Your garage">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:26px" class="neon">Your garage</h2><button class="x" id="gClose" type="button" aria-label="Close">✕</button></div>
+  <p class="note">Builds you saved, with their landed price. Kept in this browser only.</p>
+  <div id="gList" style="display:grid;gap:10px"></div>
+</div></div>
+<canvas class="fx" id="fx"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="land.js"></script>
+<script src="photos.js"></script>
+<script src="cars.js"></script>
+<script src="globe.js"></script>
+<script src="car3d.js"></script>
+<script src="app.js"></script>
+<script src="explore.js"></script>
+<script src="effects.js"></script>
+</body>
+</html>

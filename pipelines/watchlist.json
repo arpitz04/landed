@@ -1,0 +1,54 @@
+[
+ {
+  "make": "Toyota",
+  "model": "Land Cruiser",
+  "markets": [
+   "us"
+  ],
+  "year_from": 2024
+ },
+ {
+  "make": "Kia",
+  "model": "EV9",
+  "markets": [
+   "us"
+  ]
+ },
+ {
+  "make": "Ford",
+  "model": "Mustang",
+  "markets": [
+   "us"
+  ],
+  "year_from": 2024
+ },
+ {
+  "make": "Tesla",
+  "model": "Model Y",
+  "markets": [
+   "us"
+  ]
+ },
+ {
+  "make": "Jeep",
+  "model": "Wrangler",
+  "markets": [
+   "us"
+  ],
+  "year_from": 2024
+ },
+ {
+  "make": "Land Rover",
+  "model": "Range Rover Sport",
+  "markets": [
+   "uk"
+  ]
+ },
+ {
+  "make": "Toyota",
+  "model": "Supra",
+  "markets": [
+   "us"
+  ]
+ }
+]
