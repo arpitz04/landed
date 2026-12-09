@@ -1,82 +1,122 @@
 {
  "lc": {
   "search": "Toyota Land Cruiser 300",
-  "file": "2021 Toyota Land Cruiser 300 3.4 ZX (Colombia) front view 04.png"
+  "file": "2021 Toyota Land Cruiser 300 3.4 ZX (Colombia) front view 04.png",
+  "make": "Toyota",
+  "name": "Land Cruiser"
  },
  "alp": {
   "search": "Toyota Alphard AH40",
-  "file": null
+  "file": null,
+  "make": "Toyota",
+  "name": "Alphard"
  },
  "lx": {
   "search": "Lexus LX 600",
-  "file": null
+  "file": null,
+  "make": "Lexus",
+  "name": "LX"
  },
  "pri": {
   "search": "Toyota Prius XW60",
-  "file": null
+  "file": null,
+  "make": "Toyota",
+  "name": "Prius"
  },
  "mx5": {
   "search": "Mazda MX-5 RF",
-  "file": null
+  "file": null,
+  "make": "Mazda",
+  "name": "MX-5"
  },
  "i5n": {
   "search": "Hyundai Ioniq 5 N",
-  "file": "Hyundai Ioniq 5 N IMG 9406.jpg"
+  "file": "Hyundai Ioniq 5 N IMG 9406.jpg",
+  "make": "Hyundai",
+  "name": "Ioniq 5"
  },
  "ev9": {
   "search": "Kia EV9",
-  "file": null
+  "file": null,
+  "make": "Kia",
+  "name": "EV9"
  },
  "x5": {
   "search": "BMW X5 G05",
-  "file": null
+  "file": null,
+  "make": "BMW",
+  "name": "X5"
  },
  "g5": {
   "search": "Mercedes-Benz G-Class W465",
-  "file": "Mercedes-Benz W465 DSC 8927.jpg"
+  "file": "Mercedes-Benz W465 DSC 8927.jpg",
+  "make": "Mercedes-Benz",
+  "name": "G-Class"
  },
  "911": {
   "search": "Porsche 992 Carrera",
-  "file": null
+  "file": null,
+  "make": "Porsche",
+  "name": "911"
  },
  "rrs": {
   "search": "Range Rover Sport L461",
-  "file": null
+  "file": null,
+  "make": "Land Rover",
+  "name": "Range Rover Sport"
  },
  "min": {
   "search": "Mini Cooper S J01",
-  "file": null
+  "file": null,
+  "make": "Mini",
+  "name": "Cooper"
  },
  "mus": {
   "search": "Ford Mustang S650",
-  "file": null
+  "file": null,
+  "make": "Ford",
+  "name": "Mustang"
  },
  "tmy": {
   "search": "Tesla Model Y",
-  "file": null
+  "file": null,
+  "make": "Tesla",
+  "name": "Model Y"
  },
  "wra": {
   "search": "Jeep Wrangler Rubicon JL",
-  "file": null
+  "file": null,
+  "make": "Jeep",
+  "name": "Wrangler"
  },
  "pat": {
   "search": "Nissan Patrol Y62",
-  "file": null
+  "file": null,
+  "make": "Nissan",
+  "name": "Patrol"
  },
  "lcu": {
   "search": "Toyota Land Cruiser 300 GXR",
-  "file": "2021 Toyota Land Cruiser 300 3.4 ZX (Colombia) front view 04.png"
+  "file": "2021 Toyota Land Cruiser 300 3.4 ZX (Colombia) front view 04.png",
+  "make": "Toyota",
+  "name": "Land Cruiser"
  },
  "sea": {
   "search": "BYD Seal",
-  "file": null
+  "file": null,
+  "make": "BYD",
+  "name": "Seal"
  },
  "hil": {
   "search": "Toyota Hilux Revo",
-  "file": null
+  "file": null,
+  "make": "Toyota",
+  "name": "Hilux"
  },
  "for": {
   "search": "Toyota Fortuner Legender",
-  "file": null
+  "file": null,
+  "make": "Toyota",
+  "name": "Fortuner"
  }
 }

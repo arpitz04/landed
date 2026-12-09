@@ -87,6 +87,13 @@ class CatalogTest(TmpData):
         catalog.mark_succeeded(makes, [{"model": {"value": "http://www.wikidata.org/entity/Q1"}}])
         self.assertFalse(catalog.is_current(makes["toyota"]["models"]["Q1"]))   # replaced by a newer model
 
+    def test_official_sites(self):
+        makes = catalog.parse(SPARQL["results"]["bindings"])
+        site = lambda q, u: {"model": {"value": f"http://www.wikidata.org/entity/{q}"}, "site": {"value": u}}
+        n = catalog.add_model_sites(makes, [site("Q1", "http://toyota.example/lc"), site("Q1", "https://toyota.example/lc300")])
+        self.assertEqual((n, makes["toyota"]["models"]["Q1"]["url"]), (1, "https://toyota.example/lc300"))
+        self.assertEqual(catalog.best_url(["ftp://x", "https://a.com/long/path", "https://a.com"]), "https://a.com")
+
     def test_is_current(self):
         c = catalog.is_current
         self.assertTrue(c({"from": 1994, "to": None, "us_current": True}))

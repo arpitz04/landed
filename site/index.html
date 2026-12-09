@@ -325,10 +325,10 @@ details.blocked summary:hover{text-shadow:0 0 12px var(--cor)}
 .xtabs button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#04050a;box-shadow:var(--gc)}
 .xtog{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfd6f5;cursor:pointer}
 .xtog input{width:20px;height:20px;accent-color:var(--blue)}
-.xm{cursor:pointer}
+.xm{cursor:pointer;display:block;color:inherit;text-decoration:none}
 .xm .xp{font:800 16px/1 Unbounded,sans-serif;color:var(--yel);margin-top:6px;white-space:nowrap}
 .xm .xg{position:absolute;right:10px;top:10px;z-index:2;background:rgba(4,5,10,.75);border:1px solid rgba(0,229,255,.5);color:var(--blue);border-radius:99px;font-size:12px;font-weight:700;padding:2px 9px}
-.xm:hover .xi::after{content:"View photos";position:absolute;right:10px;bottom:10px;background:var(--blue);color:#04050a;font-weight:800;font-size:12px;border-radius:99px;padding:5px 11px;box-shadow:var(--gc)}
+.xm:hover .xi::after{content:"Official site ↗";position:absolute;right:10px;bottom:10px;background:var(--blue);color:#04050a;font-weight:800;font-size:12px;border-radius:99px;padding:5px 11px;box-shadow:var(--gc)}
 </style>
 <style>
 .cred{position:absolute;left:10px;bottom:8px;z-index:3;max-width:calc(100% - 20px);font-size:11px;line-height:1.3;color:#dfe5ff;background:rgba(4,5,10,.72);border-radius:6px;padding:2px 7px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s,box-shadow .2s}
@@ -368,7 +368,7 @@ span.cred{pointer-events:none}
 <section class="band" id="brands">
   <div class="wrap">
     <div class="rhead"><h2 data-scr>Every new car, every brand.</h2><p class="note" id="xCount"></p></div>
-    <p style="max-width:52em;color:#aeb6da">Current models only: still on sale and launched since 2015. Browse brand by brand. Click any car to see it from every angle in real photos.</p>
+    <p style="max-width:52em;color:#aeb6da">Current models only: still on sale and launched since 2015. Browse brand by brand. Click any car to open the maker's official page.</p>
     <div class="xbar"><div class="xtabs" id="xTabs"><button type="button" data-m="budget">By budget</button><button type="button" data-m="brand">By brand</button></div>
       <label class="xtog"><input type="checkbox" id="xPhoto" checked> Only cars with a professional-angle photo</label></div>
     <div class="xbar"><input id="xQ" type="search" placeholder="Search a brand, e.g. Tata, BYD, Lamborghini" aria-label="Search brands"></div>
@@ -571,13 +571,13 @@ span.cred{pointer-events:none}
 <canvas class="fx" id="fx"></canvas>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="land.js?v=5"></script>
-<script src="photos.js?v=5"></script>
-<script src="cars.js?v=5"></script>
-<script src="globe.js?v=5"></script>
-<script src="viewer.js?v=5"></script>
-<script src="app.js?v=5"></script>
-<script src="explore.js?v=5"></script>
-<script src="effects.js?v=5"></script>
+<script src="land.js?v=6"></script>
+<script src="photos.js?v=6"></script>
+<script src="cars.js?v=6"></script>
+<script src="globe.js?v=6"></script>
+<script src="viewer.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="explore.js?v=6"></script>
+<script src="effects.js?v=6"></script>
 </body>
 </html>

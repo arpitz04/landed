@@ -259,13 +259,38 @@ def write_priced():
     return len(out)
 
 
+def seed_links():
+    """Official page for each listed car: its model page, else its brand page, from the catalogue."""
+    from .catalog import norm
+    seeds = read_json(ROOT / "pipelines" / "seed_photos.json", {})
+    index = read_json(DATA / "catalog" / "index.json", []) or []
+    out = {}
+    for cid, v in seeds.items():
+        mk, nm = v.get("make"), v.get("name")
+        if not mk:
+            continue
+        brand = next((b for b in index if norm(b["make"]) == norm(mk)), None)
+        if not brand:
+            continue
+        url = None
+        for m in read_json(DATA / "catalog" / f"{brand['slug']}.json", []) or []:
+            if norm(nm) in norm(m["model"]) and m.get("url"):
+                url = m["url"]
+                break
+        out[cid] = url or brand.get("url")
+    out = {k: v for k, v in out.items() if v}
+    write_json(DATA / "links.json", out, compact=False)
+    return len(out)
+
+
 def run():
     s = session()
     a, b = listing_photos(s)
     n, shown = catalogue_photos(s)
     g, total_g = catalogue_galleries(s)
     priced = write_priced()
-    return {"priced_models": priced, "listing_photos": f"{a}/{b}", "catalogue_files_checked": n, "catalogue_hero_photos": shown,
+    links = seed_links()
+    return {"priced_models": priced, "listing_links": links, "listing_photos": f"{a}/{b}", "catalogue_files_checked": n, "catalogue_hero_photos": shown,
             "galleries_new": g, "galleries_total": total_g}
 
 

@@ -85,14 +85,14 @@ function render(anim){
   if(!t){$('topPick').innerHTML='<div class="empty"><h3>Nothing lands yet</h3><p>No car matches all of that for '+esc(D[S.dest].n)+'. Loosen a filter, or spin the globe to another country.</p><div class="acts" style="justify-content:center"><button class="btn pri" id="loosen" type="button">Loosen filters</button></div></div>';
     $('loosen').onclick=()=>{Object.assign(S,{fuel:'any',body:'any',cond:'any',from:'',seats:0});run()};$('grid').innerHTML='';G&&G.route(null)}
   else{const c=t.c;
-    $('topPick').innerHTML='<div class="top nbord"><div class="tstage" data-open="'+c.id+'"><span class="tlabel">Top pick for you</span><span data-img="'+c.id+'" style="display:contents">'+pic(c)+'</span>'+cred(c)+'<button class="t3d" type="button" data-open="'+c.id+'">View photos</button></div>'
+    $('topPick').innerHTML='<div class="top nbord"><div class="tstage" data-open="'+c.id+'"><span class="tlabel">Top pick for you</span><span data-img="'+c.id+'" style="display:contents">'+pic(c)+'</span>'+cred(c)+'<button class="t3d" type="button" data-open="'+c.id+'">Official site ↗</button></div>'
     +'<div class="tinfo"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3>'+esc(c.n)+'</h3><p class="meta">'+(c.used?'Used, '+c.y:'New, '+c.y)+' · '+c.seats+' seats · '+({ev:'electric',petrol:'petrol',diesel:'diesel',hybrid:'hybrid'}[c.f])+' · from '+O[c.o].n+'</p></div>'+(c.o===S.dest?'<span class="badge ok">Local car</span>':t.st==='ok'?'<span class="badge ok">Clear to import</span>':'<span class="badge warn">Allowed, extra steps</span>')+'</div>'
     +'<div class="tot"><span class="big" data-usd="'+t.total+'" data-cur="'+cur+'">'+fmt(t.total,cur)+'</span><small>at your door in about '+t.days+' days · car alone '+fmt(c.p,cur)+'<br>'+fitTxt(t,cur)+'</small></div>'
     +bar(t,'stack')+legend(t,cur)+'<ul class="notes">'+t.n.map(x=>'<li class="'+(x[0]==='w'?'w':x[0]==='x'?'x':'')+'">'+esc(x[1])+'</li>').join('')+'</ul>'
-    +'<div class="acts"><button class="btn pri" type="button" data-open="'+c.id+'">View photos and customise</button><button class="btn" type="button" id="copyTop">Copy quote</button></div></div></div>';
+    +'<div class="acts"><button class="btn pri" type="button" data-open="'+c.id+'">Official site ↗</button><button class="btn" type="button" id="copyTop">Copy quote</button></div></div></div>';
     $('copyTop').onclick=e=>copy(e.target,quoteText(t,cur));
     $('grid').innerHTML=ok.slice(1).map((q,i)=>{const c=q.c;return '<article class="cc nbord" tabindex="0" data-open="'+c.id+'" data-o="'+c.o+'" style="--i:'+i+'"><div class="cimg"><span class="org">'+O[c.o].n+'</span><button class="fav'+(inG(c.id)?' on':'')+'" type="button" data-fav="'+c.id+'" aria-label="Save '+esc(c.n)+'">'+heart+'</button><span class="glare"></span><span data-img="'+c.id+'" style="display:contents">'+pic(c)+'</span>'+cred(c)+'</div>'
-      +'<div class="cb"><div class="nm">'+esc(c.n)+'</div><div class="sm">'+(c.used?'Used '+c.y:'New')+' · '+c.seats+' seats · '+(c.s==='R'?'right':'left')+'-hand drive</div>'+bar(q,'mini')+'<div class="crow"><span class="cp" data-usd="'+q.total+'" data-cur="'+cur+'">'+fmt(q.total,cur)+'</span>'+(q.st==='warn'?'<span class="badge warn">Extra steps</span>':'')+fitTxt(q,cur)+'</div></div><span class="peek">View photos</span></article>'}).join('');
+      +'<div class="cb"><div class="nm">'+esc(c.n)+'</div><div class="sm">'+(c.used?'Used '+c.y:'New')+' · '+c.seats+' seats · '+(c.s==='R'?'right':'left')+'-hand drive</div>'+bar(q,'mini')+'<div class="crow"><span class="cp" data-usd="'+q.total+'" data-cur="'+cur+'">'+fmt(q.total,cur)+'</span>'+(q.st==='warn'?'<span class="badge warn">Extra steps</span>':'')+fitTxt(q,cur)+'</div></div><span class="peek">Official site ↗</span></article>'}).join('');
     if(G){G.route(c.o,S.dest);lastTop=c.o}
   }
   if(anim!==false)document.querySelectorAll('.big[data-usd],.cp').forEach(countUp);
@@ -110,8 +110,10 @@ grid.addEventListener('pointermove',e=>{const cc=e.target.closest('.cc');if(!cc|
 grid.addEventListener('pointerover',e=>{const cc=e.target.closest('.cc');if(cc&&G)G.route(cc.dataset.o,S.dest)});
 grid.addEventListener('pointerout',e=>{const cc=e.target.closest('.cc');if(cc&&!cc.contains(e.relatedTarget)){cc.style.setProperty('--rx','0deg');cc.style.setProperty('--ry','0deg');G&&G.route(lastTop,S.dest)}});
 document.addEventListener('click',e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();toggleFav(f.dataset.fav,f);return}
-  if(e.target.closest('a.cred'))return;const o=e.target.closest('[data-open]');if(o&&!e.target.closest('#copyTop'))openCar(o.dataset.open)});
-grid.addEventListener('keydown',e=>{const cc=e.target.closest('.cc');if(cc&&e.key==='Enter')openCar(cc.dataset.open)});
+  if(e.target.closest('a'))return;const o=e.target.closest('[data-open]');if(o&&!e.target.closest('#copyTop'))officialPage(o.dataset.open)});
+grid.addEventListener('keydown',e=>{const cc=e.target.closest('.cc');if(cc&&e.key==='Enter')officialPage(cc.dataset.open)});
+const LINKS={};
+function officialPage(id){const c=byId(id),u=LINKS[id]||'https://www.google.com/search?q='+encodeURIComponent(c.n+' official site');const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 
 /* ---------- search ---------- */
 function run(fromText){
@@ -212,12 +214,12 @@ function gCount(b){$('gCount').textContent=GA.length;if(b){const x=$('gOpen');x.
 function addG(id,f){const c=byId(id);GA.unshift({id,cfg:JSON.parse(JSON.stringify(f)),dest:S.dest,total:quote(c,S.dest,cost(c,f)).total});GA=GA.slice(0,24);persist();gCount(true)}
 function toggleFav(id,btn){if(inG(id)){GA=GA.filter(g=>g.id!==id);btn.classList.remove('on')}else{addG(id,defCfg(byId(id)));btn.classList.add('on')}persist();gCount(true)}
 $('cSave').onclick=()=>{if(!inG(car.id,cfg))addG(car.id,cfg);price()};
-function drawG(){$('gList').innerHTML=GA.length?GA.map((g,i)=>{const c=byId(g.id),p=PAINTS[g.cfg.paint];return '<div class="gi">'+(psrc(PH[c.id])?'<img src="'+esc(psrc(PH[c.id]))+'" alt="">':'<div class="nophoto"><small>No photo</small></div>')+'<div><div class="nm">'+esc(c.n)+'</div><div class="sm">'+p[0]+' · to '+D[g.dest].n+'</div><div style="font-weight:800">'+fmt(g.total,D[g.dest].cur)+'</div></div><div style="display:grid;gap:6px"><button class="btn" style="min-height:36px;padding:0 10px" type="button" data-go="'+i+'">Open</button><button class="x" type="button" data-rm="'+i+'" aria-label="Remove">✕</button></div></div>'}).join(''):'<div class="empty"><h3>Empty garage</h3><p>Tap the heart on a car, or save a build from the showroom.</p></div>'}
+function drawG(){$('gList').innerHTML=GA.length?GA.map((g,i)=>{const c=byId(g.id),p=PAINTS[g.cfg.paint];return '<div class="gi">'+(psrc(PH[c.id])?'<img src="'+esc(psrc(PH[c.id]))+'" alt="">':'<div class="nophoto"><small>No photo</small></div>')+'<div><div class="nm">'+esc(c.n)+'</div><div class="sm">'+p[0]+' · to '+D[g.dest].n+'</div><div style="font-weight:800">'+fmt(g.total,D[g.dest].cur)+'</div></div><div style="display:grid;gap:6px"><button class="btn" style="min-height:36px;padding:0 10px" type="button" data-go="'+i+'">Official site ↗</button><button class="x" type="button" data-rm="'+i+'" aria-label="Remove">✕</button></div></div>'}).join(''):'<div class="empty"><h3>Empty garage</h3><p>Tap the heart on a car, or save a build from the showroom.</p></div>'}
 const openDrawer=()=>{drawG();$('drawer').classList.add('open')},closeDrawer=()=>$('drawer').classList.remove('open');
 $('gOpen').onclick=openDrawer;$('gClose').onclick=closeDrawer;$('dSh').onclick=closeDrawer;
 $('gList').onclick=e=>{const o=e.target.closest('[data-go]'),r=e.target.closest('[data-rm]');
   if(r){GA.splice(+r.dataset.rm,1);persist();gCount();drawG();render(false)}
-  if(o){const g=GA[+o.dataset.go];closeDrawer();S.dest=g.dest;run();openCar(g.id,g.cfg)}};
+  if(o){const g=GA[+o.dataset.go];closeDrawer();officialPage(g.id)}};
 
 /* ---------- reserve: confetti + stamp ---------- */
 $('cRes').onclick=()=>{
@@ -230,6 +232,7 @@ $('cRes').onclick=()=>{
 };
 
 /* ---------- boot ---------- */
+fetch('data/links.json').then(r=>r.ok?r.json():{}).then(j=>{if(j&&typeof j==='object')Object.assign(LINKS,j)}).catch(()=>{});
 fetch('data/photos.json').then(r=>r.ok?r.json():{}).then(j=>{if(j&&typeof j==='object'){for(const k in j)if(j[k]&&j[k].src)PH[k]=j[k];render(false)}}).catch(()=>{});
 fetch('data/status.json').then(r=>r.ok?r.json():null).then(j=>{const el=document.getElementById('dataStatus');if(j&&el&&j.updated)el.textContent='Data refreshed '+new Date(j.updated).toLocaleString()+(j.catalog&&j.catalog.result?' · '+j.catalog.result.brands+' brands, '+j.catalog.result.models+' models':'')}).catch(()=>{});
 gCount();

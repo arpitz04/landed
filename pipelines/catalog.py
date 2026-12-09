@@ -32,6 +32,18 @@ SELECT ?model WHERE {
   ?model wdt:P31 ?cls ; wdt:P156 ?next .
 }
 """
+SITES = """
+SELECT ?model ?site WHERE {
+  VALUES ?cls { wd:Q3231690 wd:Q59773381 }
+  ?model wdt:P31 ?cls ; wdt:P856 ?site .
+}
+"""
+BRAND_SITES = """
+SELECT ?b ?site WHERE {
+  VALUES ?b { %s }
+  ?b wdt:P856 ?site .
+}
+"""
 VPIC = "https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/{make}/modelyear/{year}?format=json"
 VPIC_MAKES = "https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/car?format=json"
 COUNTRY = """
@@ -211,12 +223,14 @@ def build(makes, min_models=1):
             continue
         for x in models:
             x["recent"] = True
+            if m.get("url"):
+                x["burl"] = m["url"]
         s = slug(m["make"])
         while s in used:
             s += "-2"
         used.add(s)
         per_make[s] = models
-        index.append({"make": m["make"], "slug": s, "country": m["country"],
+        index.append({"make": m["make"], "slug": s, "country": m["country"], "url": m.get("url"),
                       "models": len(models), "photos": sum(1 for x in models if x["image"]),
                       "priced": sum(1 for x in models if x.get("price")), "recent": sum(1 for x in models if x["recent"])})
     return index, per_make
@@ -235,6 +249,39 @@ def add_countries(s, makes):
             country.setdefault(b["b"]["value"].rsplit("/", 1)[-1], b.get("countryLabel", {}).get("value"))
     for m in makes.values():
         m["country"] = next((country[q] for q in sorted(m.get("qids", ())) if country.get(q)), None)
+
+
+def best_url(urls):
+    """Prefer https and the shortest (usually the main page)."""
+    urls = [u for u in urls if u and u.startswith("http")]
+    return sorted(urls, key=lambda u: (not u.startswith("https"), len(u)))[0] if urls else None
+
+
+def add_model_sites(makes, bindings):
+    found = {}
+    for b in bindings:
+        found.setdefault(b["model"]["value"].rsplit("/", 1)[-1], []).append(b["site"]["value"])
+    n = 0
+    for m in makes.values():
+        for q, x in m["models"].items():
+            u = best_url(found.get(q, []))
+            if u:
+                x["url"] = u
+                n += 1
+    return n
+
+
+def add_brand_sites(s, makes):
+    qids = sorted({q for m in makes.values() for q in m.get("qids", ())})
+    found = {}
+    for i in range(0, len(qids), 300):
+        for b in sparql(s, BRAND_SITES % " ".join("wd:" + q for q in qids[i:i + 300])):
+            found.setdefault(b["b"]["value"].rsplit("/", 1)[-1], []).append(b["site"]["value"])
+    n = 0
+    for m in makes.values():
+        m["url"] = best_url([u for q in sorted(m.get("qids", ())) for u in found.get(q, [])])
+        n += bool(m["url"])
+    return n
 
 
 def mark_succeeded(makes, bindings):
@@ -283,6 +330,8 @@ def run():
                      ("prices", lambda: apply_extra(makes, sparql(s, PRICES))),
                      ("categories", lambda: apply_extra(makes, sparql(s, CATS))),
                      ("successors", lambda: mark_succeeded(makes, sparql(s, SUCC))),
+                     ("model_sites", lambda: add_model_sites(makes, sparql(s, SITES))),
+                     ("brand_sites", lambda: add_brand_sites(s, makes)),
                      ("us_model_list", lambda: mark_us_current(s, makes))):
         try:  # extras are a bonus; never fail the catalogue for them
             r = fn()

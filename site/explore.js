@@ -7,11 +7,12 @@ const LD=window.LD,S=window.LS||{dest:'IN',bud:0};
 let index=[],priced=null,list=[],shown=0,cur=null,mode='budget',byBrand={};const PAGE=48;
 const money=usd=>LD.fmt(usd,LD.D[S.dest].cur);
 const yrs=m=>m.from?(m.from+(m.to?'–'+m.to:m.from>=2018?'–now':'')):'';
+const official=m=>m.url||m.burl||'https://www.google.com/search?q='+encodeURIComponent((m.make||'')+' '+m.model+' official site');
 function card(m,i){const p=m.photo;
-  return '<article class="xm nbord" tabindex="0" data-i="'+(shown+i)+'" style="--i:'+i+'"><div class="xi">'+(p&&p.src?'<img src="'+esc(p.src)+'" alt="'+esc(m.model)+'" loading="lazy">':'<div class="nophoto"><small>No professional photo yet</small></div>')+(m.g?'<span class="xg">More angles</span>':'')+'</div>'
+  return '<a class="xm nbord" href="'+esc(official(m))+'" target="_blank" rel="noopener" style="--i:'+i+'" aria-label="'+esc(m.model)+' official page (opens in a new tab)"><div class="xi">'+(p&&p.src?'<img src="'+esc(p.src)+'" alt="'+esc(m.model)+'" loading="lazy">':'<div class="nophoto"><small>No professional photo yet</small></div>')+'</div>'
   +'<div class="xb"><div class="xt">'+esc(m.model)+'</div><div class="xy">'+esc([m.make,yrs(m)].filter(Boolean).join(' · '))+'</div>'
   +(m.price?'<div class="xp">'+money(m.price.usd)+'</div>':'')
-  +(p&&p.src?'<span class="cred">Photo: '+esc(p.author)+' · '+esc(p.license)+'</span>':'')+'</div></article>'}
+  +(p&&p.src?'<span class="cred">Photo: '+esc(p.author)+' · '+esc(p.license)+'</span>':'')+'</div></a>'}
 function page(){const part=list.slice(shown,shown+PAGE);box.insertAdjacentHTML('beforeend',part.map(card).join(''));shown+=part.length;more.hidden=shown>=list.length}
 function show(arr,label){list=arr;shown=0;box.innerHTML=arr.length?'':'<div class="empty"><h3>No cars match</h3><p>Try a higher budget, or switch off a filter.</p></div>';head.textContent=label;page()}
 function filt(arr){return arr.filter(m=>!fPhoto.checked||(m.photo&&m.photo.src))}
@@ -24,7 +25,7 @@ function brandView(){chips.hidden=false;q.parentElement.hidden=false;if(cur)pick
 function pick(s){const b=index.find(x=>x.slug===s);if(!b)return;cur=s;
   for(const c of chips.children)c.setAttribute('aria-pressed',c.dataset.s===s);
   box.innerHTML='<p class="note">Loading…</p>';
-  const go=j=>{if(cur!==s||mode!=='brand')return;const arr=filt(j.map(m=>({...m,make:b.make})));show(arr,b.make+(b.country?' · '+b.country:'')+' · showing '+arr.length+' of '+b.models+' models')};
+  const go=j=>{if(cur!==s||mode!=='brand')return;const arr=filt(j.map(m=>({...m,make:b.make})));show(arr,b.make+(b.country?' · '+b.country:'')+' · showing '+arr.length+' of '+b.models+' current models');if(b.url)head.insertAdjacentHTML('beforeend',' · <a href="'+esc(b.url)+'" target="_blank" rel="noopener" style="color:var(--blue)">'+esc(b.make)+' official site ↗</a>')};
   if(byBrand[s])return go(byBrand[s]);
   fetch('data/catalog/'+encodeURIComponent(s)+'.json').then(r=>r.json()).then(j=>{byBrand[s]=Array.isArray(j)?j:[];go(byBrand[s])}).catch(()=>{box.innerHTML='<p class="note">Couldn’t load this brand.</p>'})}
 function chipsFor(arr){chips.innerHTML=arr.slice(0,48).map(b=>'<button type="button" data-s="'+esc(b.slug)+'" aria-pressed="'+(b.slug===cur)+'">'+esc(b.make)+'<small>'+b.models+'</small></button>').join('')}
@@ -52,8 +53,6 @@ function openModel(m){
 function closeModel(){mv.classList.remove('open');setTimeout(()=>{mv.hidden=true},250);document.body.style.overflow=''}
 $('mvBack').onclick=closeModel;
 addEventListener('keydown',e=>{if(!mv.hidden&&e.key==='Escape')closeModel()});
-box.addEventListener('click',e=>{if(e.target.closest('a'))return;const c=e.target.closest('.xm');if(c)openModel(list[+c.dataset.i])});
-box.addEventListener('keydown',e=>{const c=e.target.closest('.xm');if(c&&e.key==='Enter')openModel(list[+c.dataset.i])});
 
 fetch('data/catalog/index.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{index=Array.isArray(j)?j:[];if(!index.length)throw 0;
   index.sort((a,b)=>(b.recent||0)-(a.recent||0)||b.models-a.models);
