@@ -1,7 +1,7 @@
 {
  "catalog": {
   "ok": true,
-  "at": "2026-12-17T23:52:49+00:00",
+  "at": "2026-12-18T23:53:55+00:00",
   "result": {
    "brands": 106,
    "models": 408,
@@ -18,11 +18,11 @@
  },
  "photos": {
   "ok": true,
-  "at": "2026-12-17T23:54:13+00:00",
+  "at": "2026-12-18T23:57:01+00:00",
   "result": {
    "priced_models": 2,
    "listing_links": 18,
-   "listing_photos": "14/20",
+   "listing_photos": "8/20",
    "catalogue_files_checked": 0,
    "catalogue_hero_photos": 342,
    "galleries_new": 0,
@@ -31,11 +31,11 @@
  },
  "listings": {
   "ok": true,
-  "at": "2026-12-17T23:54:26+00:00",
+  "at": "2026-12-18T23:57:11+00:00",
   "result": {
    "live_listings": 0,
    "marketcheck": "off (no key)"
   }
  },
- "updated": "2026-12-17T23:54:26+00:00"
+ "updated": "2026-12-18T23:57:11+00:00"
 }
